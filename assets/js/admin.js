@@ -38,21 +38,40 @@
   shell.innerHTML = `
     <div class="admin-stats" id="adminStats" aria-live="polite"></div>
     <div class="admin-workspace">
-      <nav class="admin-tabs" aria-label="بخش‌های پنل مدیریت">
-        <button type="button" class="admin-tab active" data-admin-tab="overview">نمای کلی</button>
-        <button type="button" class="admin-tab" data-admin-tab="products">مدیریت محصولات</button>
-        <button type="button" class="admin-tab" data-admin-tab="inventory">مدیریت انبار</button>
-        <button type="button" class="admin-tab" data-admin-tab="categories">مدیریت دسته‌بندی‌ها</button>
-        <button type="button" class="admin-tab" data-admin-tab="orders">مدیریت سفارش‌ها</button>
-        <button type="button" class="admin-tab" data-admin-tab="returns">مرجوعی و تعویض</button>
-        <button type="button" class="admin-tab" data-admin-tab="shipping">مدیریت روش‌های ارسال</button>
-        <button type="button" class="admin-tab" data-admin-tab="customers">مشتریان</button>
-        <button type="button" class="admin-tab" data-admin-tab="messages">پیام‌های دریافتی</button>
-        <button type="button" class="admin-tab" data-admin-tab="reports">گزارش فروش</button>
-        <button type="button" class="admin-tab" data-admin-tab="coupons">کدهای تخفیف</button>
-        <button type="button" class="admin-tab" data-admin-tab="loyalty">باشگاه مشتریان و بازاریابی</button>
-        <button type="button" class="admin-tab" data-admin-tab="reviews">نظرات مشتریان</button>
-      </nav>
+      <div class="admin-section-picker">
+        <div class="admin-section-picker-copy">
+          <span>ناوبری سریع</span>
+          <strong>بخش موردنظر را انتخاب کن</strong>
+        </div>
+        <label class="admin-section-select-wrap" for="adminSectionSelect">
+          <span class="admin-section-select-label">انتخاب بخش مدیریت</span>
+          <select id="adminSectionSelect" aria-label="انتخاب بخش پنل مدیریت">
+            <optgroup label="نمای کلی">
+              <option value="overview">نمای کلی فروشگاه</option>
+            </optgroup>
+            <optgroup label="مدیریت کالا و انبار">
+              <option value="products">مدیریت محصولات</option>
+              <option value="inventory">مدیریت انبار</option>
+              <option value="categories">مدیریت دسته‌بندی‌ها</option>
+            </optgroup>
+            <optgroup label="سفارش و ارسال">
+              <option value="orders">مدیریت سفارش‌ها</option>
+              <option value="returns">مرجوعی و تعویض</option>
+              <option value="shipping">روش‌های ارسال</option>
+            </optgroup>
+            <optgroup label="مشتریان و ارتباط">
+              <option value="customers">مشتریان</option>
+              <option value="messages">پیام‌های دریافتی</option>
+              <option value="reviews">نظرات مشتریان</option>
+            </optgroup>
+            <optgroup label="فروش و بازاریابی">
+              <option value="reports">گزارش فروش</option>
+              <option value="coupons">کدهای تخفیف</option>
+              <option value="loyalty">باشگاه مشتریان و بازاریابی</option>
+            </optgroup>
+          </select>
+        </label>
+      </div>
       <section class="admin-view active" data-admin-view="overview">
         <div class="admin-card admin-overview-card">
           <h3>خلاصه فروشگاه</h3>
@@ -213,9 +232,8 @@
   }
 
   function setTab(tabName) {
-    shell.querySelectorAll("[data-admin-tab]").forEach(button => {
-      button.classList.toggle("active", button.dataset.adminTab === tabName);
-    });
+    const selector = $("#adminSectionSelect", shell);
+    if (selector) selector.value = tabName;
     shell.querySelectorAll("[data-admin-view]").forEach(view => {
       view.classList.toggle("active", view.dataset.adminView === tabName);
     });
@@ -847,7 +865,15 @@ function syncProductCategorySelect(categories) {
  try{const {error}=await window.nigaSupabase.from("shipping_methods").insert({name,price,description:description||null,tracking_url_template:rawTemplate||null});if(error)throw error;form.reset();feedback.textContent="روش ارسال ذخیره شد.";await render();}
  catch(error){feedback.textContent=error.message||"ذخیره روش ارسال ناموفق بود.";}finally{button.disabled=false;}
 });
-shell.addEventListener("input", event => {
+shell.addEventListener("change", event => {
+    if (event.target.id !== "adminSectionSelect") return;
+    const validTabs = ["overview","products","inventory","categories","orders","returns","shipping","customers","messages","reports","coupons","loyalty","reviews"];
+    if (!validTabs.includes(event.target.value)) return;
+    setTab(event.target.value);
+    render();
+  });
+
+  shell.addEventListener("input", event => {
     if (event.target.id === "adminProductSearch") renderProducts(latestProducts);
     if (event.target.id === "inventoryItemSearch") renderInventoryPicker();
     if (event.target.id === "inventoryStockSearch") filterInventoryStockRows();
