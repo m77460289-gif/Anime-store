@@ -107,7 +107,13 @@ function renderMyOrders(){
   const items=Array.isArray(o.items)?o.items:[];
   const history=Array.isArray(o.history)&&o.history.length?o.history:[{status:String(o.status||"PENDING").toLowerCase(),note:"وضعیت فعلی سفارش",createdAt:o.createdAt}];
   const historyHtml=history.map((entry,index)=>'<li class="order-timeline-item '+(index===history.length-1?"is-latest":"")+'"><span class="order-timeline-dot"></span><div><b>'+esc(historyStatusLabel(entry.status))+'</b><small>'+esc(entry.note||"")+'</small><time>'+esc(orderDate(entry.createdAt))+'</time></div></li>').join("");
-  const itemHtml=items.length?items.map(item=>'<li><span>'+esc(item.name||"محصول")+(Object.keys(item.variantOptions||{}).length?' · '+esc(Object.entries(item.variantOptions).map(([k,v])=>({color:"رنگ",size:"سایز",model:"مدل"}[k]||k)+": "+v).join(" · ")):"")+' × '+new Intl.NumberFormat("fa-IR").format(Number(item.quantity)||1)+'</span><b>'+money((Number(item.priceToman)||0)*(Number(item.quantity)||1))+'</b></li>').join(""):'<li>جزئیات اقلام ثبت نشده است.</li>';
+  const returnStatusLabel=status=>({pending:"در انتظار بررسی",approved:"تأیید شده",rejected:"رد شده",received:"کالا دریافت شده",completed:"درخواست تکمیل شده"})[status]||"نامشخص";
+  const itemHtml=items.length?items.map(item=>{
+   const existing=(o.returnRequests||[]).find(request=>request.order_item_id===item.id);
+   const variantText=Object.keys(item.variantOptions||{}).length?' · '+esc(Object.entries(item.variantOptions).map(([k,v])=>({color:"رنگ",size:"سایز",model:"مدل"}[k]||k)+": "+v).join(" · ")):"";
+   const requestHtml=existing?'<div class="return-request-state"><b>درخواست '+(existing.request_type==="exchange"?"تعویض":"مرجوعی")+'</b><span>'+returnStatusLabel(existing.status)+'</span><small>دلیل: '+esc(existing.reason)+'</small>'+(existing.admin_note?'<small>پاسخ مدیر: '+esc(existing.admin_note)+'</small>':"")+'</div>':'<form class="return-request-form" data-return-form data-order-id="'+esc(o.uuid)+'" data-order-item-id="'+esc(item.id)+'" data-max-quantity="'+Number(item.quantity||1)+'"><strong>درخواست مرجوعی یا تعویض</strong><div class="return-request-fields"><label>نوع درخواست<select name="requestType" required><option value="return">مرجوعی</option><option value="exchange">تعویض</option></select></label><label>تعداد<input name="quantity" type="number" min="1" max="'+Number(item.quantity||1)+'" value="1" required></label><label>دلیل درخواست<select name="reason" required><option value="">انتخاب دلیل</option><option>کالا آسیب‌دیده است</option><option>کالای اشتباه ارسال شده</option><option>مغایرت با توضیحات محصول</option><option>سایز یا مدل مناسب نیست</option><option>سایر موارد</option></select></label></div><label>توضیحات تکمیلی<textarea name="details" rows="2" maxlength="1000" placeholder="شرح مشکل یا توضیح درخواست"></textarea></label><label>تصویر کالا (اختیاری، حداکثر ۵ مگابایت)<input name="evidence" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="button button-ghost" type="submit">ثبت درخواست</button><small class="return-feedback" aria-live="polite"></small></form>';
+   return '<li class="order-item-with-return"><div><span>'+esc(item.name||"محصول")+variantText+' × '+new Intl.NumberFormat("fa-IR").format(Number(item.quantity)||1)+'</span><small>'+money((Number(item.priceToman)||0)*(Number(item.quantity)||1))+'</small>'+requestHtml+'</div></li>';
+  }).join(""):'<li>جزئیات اقلام ثبت نشده است.</li>';
   const tracking=o.shippingCarrier||o.trackingNumber||o.trackingUrl?'<div class="order-tracking"><strong>اطلاعات مرسوله</strong><span>شرکت حمل: '+esc(o.shippingCarrier||o.shippingMethodName||"ثبت نشده")+'</span><span>کد رهگیری: '+esc(o.trackingNumber||"هنوز ثبت نشده")+'</span>'+(o.trackingUrl?'<a href="'+esc(o.trackingUrl)+'" target="_blank" rel="noopener noreferrer">پیگیری مرسوله در سایت شرکت حمل‌ونقل</a>':"")+'</div>':'<p class="order-tracking-pending">اطلاعات کد رهگیری پس از تحویل بسته به شرکت حمل‌ونقل در همین قسمت نمایش داده می‌شود.</p>';
   return '<article class="order-card order-card-detailed"><header class="order-card-heading"><div><b>سفارش شماره '+esc(o.id)+'</b><small>ثبت شده در '+esc(orderDate(o.createdAt))+'</small></div><span class="order-status-pill">'+esc(statusLabel(o.status))+'</span></header><div class="order-card-actions"><button type="button" class="button button-ghost" data-invoice-id="'+esc(o.id)+'">مشاهده و چاپ فاکتور</button></div><details class="order-details" open><summary>جزئیات سفارش</summary><ul class="order-item-list">'+itemHtml+'</ul><div class="order-price-breakdown"><span>جمع محصولات <b>'+money(o.subtotalToman)+'</b></span><span>تخفیف <b>− '+money(o.discountToman)+'</b></span><span>روش ارسال <b>'+esc(o.shippingMethodName||"ثبت نشده")+'</b></span><span>هزینه ارسال <b>'+money(o.shippingCostToman)+'</b></span><strong>مبلغ نهایی <b>'+money(o.totalToman)+'</b></strong></div><div class="order-delivery-address"><b>نشانی تحویل</b><p>'+esc(o.address||"ثبت نشده")+'</p></div></details><section class="order-timeline"><h4>مراحل سفارش</h4><ol>'+historyHtml+'</ol></section>'+tracking+'</article>';
  }).join(""):'<p class="muted">هنوز سفارشی ثبت نکرده‌ای.</p>';
@@ -280,6 +286,31 @@ async function contact(e){
  finally{if(button)button.disabled=false}
 }
 document.addEventListener("submit",async e=>{
+ const form=e.target.closest("[data-return-form]");if(!form)return;e.preventDefault();
+ const feedback=form.querySelector(".return-feedback"),button=form.querySelector('button[type="submit"]');
+ if(!current||!window.nigaSupabase){feedback.textContent="برای ثبت درخواست ابتدا وارد حساب شو.";return}
+ const data=new FormData(form),quantity=Number(data.get("quantity")),max=Number(form.dataset.maxQuantity),reason=String(data.get("reason")||"").trim(),details=String(data.get("details")||"").trim(),file=data.get("evidence");
+ if(!Number.isInteger(quantity)||quantity<1||quantity>max||reason.length<3||details.length>1000){feedback.textContent="اطلاعات درخواست معتبر نیست.";return}
+ if(file&&file.size>5*1024*1024){feedback.textContent="حجم تصویر نباید بیشتر از ۵ مگابایت باشد.";return}
+ if(file&&file.size&&!["image/jpeg","image/png","image/webp"].includes(file.type)){feedback.textContent="فرمت تصویر باید JPG، PNG یا WebP باشد.";return}
+ button.disabled=true;feedback.textContent="در حال ثبت درخواست...";
+ const requestId=crypto.randomUUID();let evidencePath=null;
+ try{
+  if(file&&file.size){
+   const extension=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type],path=current.id+"/"+requestId+"/evidence."+extension;
+   const {error:uploadError}=await window.nigaSupabase.storage.from("niga-return-evidence").upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;evidencePath=path;
+  }
+  const {error}=await window.nigaSupabase.from("return_requests").insert({id:requestId,order_id:form.dataset.orderId,order_item_id:form.dataset.orderItemId,user_id:current.id,request_type:data.get("requestType"),quantity,reason,details:details||null,evidence_path:evidencePath});
+  if(error)throw error;
+  feedback.textContent="درخواست با موفقیت ثبت شد. وضعیت آن از همین قسمت قابل پیگیری است.";
+  await loadOrdersFromSupabase();
+ }catch(error){
+  if(evidencePath)await window.nigaSupabase.storage.from("niga-return-evidence").remove([evidencePath]).catch(()=>{});
+  feedback.textContent=error.message||"ثبت درخواست انجام نشد.";
+ }finally{button.disabled=false}
+});
+document.addEventListener("submit",async e=>{
  const form=e.target.closest("[data-review-form]");if(!form)return;e.preventDefault();
  if(!current||!window.nigaSupabase){toast("برای ثبت نظر ابتدا وارد حساب شو.");openAccount();return}
  const productId=String(form.dataset.reviewForm),data=new FormData(form),comment=String(data.get("comment")||"").trim(),rating=Number(data.get("rating"));
@@ -343,7 +374,7 @@ $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").ad
 async function loadOrdersFromSupabase(){
  const client=window.nigaSupabase;
  if(!client||!current)return;
- const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total,variant_id,variant_options,variant_sku),order_status_history(id,status,note,created_at)").order("created_at",{ascending:false});
+ const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total,variant_id,variant_options,variant_sku),order_status_history(id,status,note,created_at),return_requests(id,order_item_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at)").order("created_at",{ascending:false});
  if(error)throw error;
  orders=(data||[]).map(row=>({
   id:Number(row.order_number),uuid:row.id,userEmail:row.user_id===current.id?current.email:row.user_id,
@@ -356,7 +387,7 @@ async function loadOrdersFromSupabase(){
   status:({pending:"PENDING",confirmed:"PROCESSING",processing:"PROCESSING",shipped:"SHIPPED",delivered:"COMPLETED",cancelled:"CANCELLED"})[row.status]||"PENDING",
   createdAt:row.created_at,
   history:(row.order_status_history||[]).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(entry=>({status:entry.status,note:entry.note||"",createdAt:entry.created_at})),
-  items:(row.order_items||[]).map(item=>({productId:item.product_id,variantId:item.variant_id,variantOptions:item.variant_options||{},variantSku:item.variant_sku,name:item.product_name,imageUrl:item.product_image,priceToman:Number(item.unit_price)||0,quantity:Number(item.quantity)||1}))
+  items:(row.order_items||[]).map(item=>({id:item.id,productId:item.product_id,variantId:item.variant_id,variantOptions:item.variant_options||{},variantSku:item.variant_sku,name:item.product_name,imageUrl:item.product_image,priceToman:Number(item.unit_price)||0,quantity:Number(item.quantity)||1})),returnRequests:row.return_requests||[]
  }));
  write(KEYS.orders,orders);
  renderMyOrders();renderAdminOrders();
