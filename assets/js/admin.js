@@ -43,6 +43,7 @@
         <button type="button" class="admin-tab" data-admin-tab="products">مدیریت محصولات</button>
         <button type="button" class="admin-tab" data-admin-tab="categories">مدیریت دسته‌بندی‌ها</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">مدیریت سفارش‌ها</button>
+        <button type="button" class="admin-tab" data-admin-tab="returns">مرجوعی و تعویض</button>
         <button type="button" class="admin-tab" data-admin-tab="shipping">مدیریت روش‌های ارسال</button>
         <button type="button" class="admin-tab" data-admin-tab="customers">مشتریان</button>
         <button type="button" class="admin-tab" data-admin-tab="messages">پیام‌های دریافتی</button>
@@ -75,6 +76,9 @@
       </section>
       <section class="admin-view" data-admin-view="orders">
         <div id="adminOrderHost"></div>
+      </section>
+      <section class="admin-view" data-admin-view="returns">
+        <div class="admin-card admin-list-card"><h3>درخواست‌های مرجوعی و تعویض</h3><p class="muted">درخواست‌ها را بررسی کن، وضعیت را تغییر بده و پاسخ مدیر را برای مشتری ثبت کن.</p><div id="adminReturnRequests"></div></div>
       </section>
       <section class="admin-view" data-admin-view="shipping">
         <div class="admin-card admin-shipping-manager"><h3>افزودن روش ارسال</h3>
@@ -347,6 +351,22 @@ function renderReports(products, orders, users) {
     return rows;
   }
 
+  async function renderReturnRequests(rows) {
+    const target=$("#adminReturnRequests");if(!target)return;
+    const statusLabels={pending:"در انتظار بررسی",approved:"تأیید شده",rejected:"رد شده",received:"کالا دریافت شده",completed:"تکمیل شده"};
+    const cards=await Promise.all((rows||[]).map(async item=>{
+      let evidence="";
+      if(item.evidence_path){
+        const {data,error}=await window.nigaSupabase.storage.from("niga-return-evidence").createSignedUrl(item.evidence_path,300);
+        if(!error&&data?.signedUrl)evidence='<a href="'+esc(data.signedUrl)+'" target="_blank" rel="noopener noreferrer">مشاهده تصویر پیوست</a>';
+      }
+      const product=item.order_items||{},order=item.orders||{};
+      const variant=Object.entries(product.variant_options||{}).map(([key,value])=>({color:"رنگ",size:"سایز",model:"مدل"}[key]||key)+": "+value).join("، ");
+      return '<article class="admin-return-card" data-return-card="'+esc(item.id)+'"><header><b>سفارش #'+number(order.order_number||0)+' · '+esc(order.customer_name||"مشتری")+'</b><span>'+esc(item.request_type==="exchange"?"تعویض":"مرجوعی")+'</span></header><p><strong>'+esc(product.product_name||"کالا")+'</strong>'+(variant?' · '+esc(variant):"")+' · تعداد: '+number(item.quantity)+'</p><p>دلیل: '+esc(item.reason)+'</p>'+(item.details?'<p>توضیحات مشتری: '+esc(item.details)+'</p>':"")+(evidence?'<p>'+evidence+'</p>':"")+'<small>ثبت درخواست: '+esc(new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))+'</small><label>وضعیت درخواست<select data-return-status>'+Object.entries(statusLabels).map(([value,label])=>'<option value="'+value+'" '+(item.status===value?"selected":"")+'>'+label+'</option>').join("")+'</select></label><label>پاسخ مدیر<textarea data-return-note rows="2" maxlength="1000" placeholder="توضیح برای مشتری">'+esc(item.admin_note||"")+'</textarea></label><button type="button" class="button button-primary" data-return-save="'+esc(item.id)+'">ذخیره وضعیت و پاسخ</button></article>';
+    }));
+    target.innerHTML=cards.length?cards.join(""):'<p class="muted">هنوز درخواست مرجوعی یا تعویضی ثبت نشده است.</p>';
+  }
+
   function renderRecentOrders(orders) {
     const target = $("#adminRecentOrders");
     const recent = orders.slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 5);
@@ -369,18 +389,20 @@ function renderReports(products, orders, users) {
     const client = window.nigaSupabase;
     if (client) {
       try {
-        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult] = await Promise.all([
+        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult,returnResult] = await Promise.all([
           client.from("profiles").select("id,full_name,phone,role,created_at").order("created_at",{ascending:false}),
           client.from("support_messages").select("id,user_id,customer_name,customer_email,subject,message,status,created_at").order("created_at",{ascending:false}),
           client.from("reviews").select("id,product_id,user_id,rating,comment,is_approved,created_at").order("created_at",{ascending:false}),
           client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true}),
-          client.from("shipping_methods").select("id,name,price,description,tracking_url_template,is_active,sort_order").order("sort_order").order("name")
+          client.from("shipping_methods").select("id,name,price,description,tracking_url_template,is_active,sort_order").order("sort_order").order("name"),
+          client.from("return_requests").select("id,order_id,order_item_id,user_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at,orders(order_number,customer_name,customer_phone),order_items(product_name,variant_options,unit_price)").order("created_at",{ascending:false})
         ]);
         if (profileResult.error) throw profileResult.error;
         if (messageResult.error) throw messageResult.error;
         if (reviewResult.error) throw reviewResult.error;
         if (categoryResult.error) throw categoryResult.error;
         if (shippingResult.error) throw shippingResult.error;
+        if (returnResult.error) throw returnResult.error;
         categoryRows = categoryResult.data || [];
         shippingRows = shippingResult.data || [];
         users = (profileResult.data||[]).map(u=>({id:u.id,name:u.full_name||"مشتری",email:u.id,phone:u.phone,role:u.role==="admin"?"ADMIN":"CUSTOMER"}));
@@ -403,6 +425,7 @@ function renderReports(products, orders, users) {
     renderRecentOrders(orders);
     renderReports(products, orders, users);
     renderShippingMethods(shippingRows);
+    await renderReturnRequests(returnResult.data||[]);
   }
 
   shell.addEventListener("submit",async event=>{
@@ -480,6 +503,18 @@ shell.addEventListener("input", event => {
     if(shippingToggle&&isAdmin()){const {error}=await window.nigaSupabase.from("shipping_methods").update({is_active:shippingToggle.dataset.active!=="true"}).eq("id",shippingToggle.dataset.shippingToggle);if(error)alert(error.message);await render();return;}
     const shippingDelete=event.target.closest("[data-shipping-delete]");
     if(shippingDelete&&isAdmin()){if(!confirm("این روش ارسال حذف شود؟ سفارش‌های قبلی اطلاعات روش انتخاب‌شده را حفظ می‌کنند."))return;const {error}=await window.nigaSupabase.from("shipping_methods").delete().eq("id",shippingDelete.dataset.shippingDelete);if(error)alert("حذف نشد: "+error.message);await render();return;}
+    const saveReturn=event.target.closest("[data-return-save]");
+    if(saveReturn&&isAdmin()){
+      const card=saveReturn.closest("[data-return-card]"),status=card?.querySelector("[data-return-status]")?.value,note=String(card?.querySelector("[data-return-note]")?.value||"").trim();
+      if(!status||note.length>1000){alert("وضعیت یا پاسخ مدیر معتبر نیست.");return;}
+      saveReturn.disabled=true;
+      try{
+        const {data,error}=await window.nigaSupabase.from("return_requests").update({status,admin_note:note||null}).eq("id",saveReturn.dataset.returnSave).select("id").single();
+        if(error)throw error;if(!data)throw new Error("درخواست پیدا نشد یا دسترسی کافی نیست.");
+        await render();
+      }catch(error){alert("ذخیره درخواست انجام نشد: "+(error.message||"خطای سرور"));saveReturn.disabled=false;}
+      return;
+    }
     const deleteReview = event.target.closest("[data-delete-review]");
     if (deleteReview && isAdmin()) {
       deleteReview.disabled = true;
