@@ -135,7 +135,7 @@ document.addEventListener("submit",async e=>{
  const button=form.querySelector('button[type="submit"],button:not([type])');if(button)button.disabled=true;
  feedbackEl.textContent="در حال ذخیره کد در دیتابیس...";
  try{
-  const payload={code,discount_type:type==="percent"?"percent":"fixed",discount_value:value,minimum_order:minOrder,max_uses:limit||null,used_count:0,expires_at:expiryGregorian?new Date(expiryGregorian+"T23:59:59").toISOString():null,is_active:true};
+  const payload={code,discount_type:type==="percent"?"percent":"fixed",discount_value:value,minimum_order:minOrder,max_uses:limit||null,used_count:0,expires_at:expiryGregorian?new Date(expiryGregorian+"T23:59:59+03:30").toISOString():null,is_active:true};
   const {error}=await client().from("coupons").insert(payload);
   if(error)throw error;
   form.reset();feedbackEl.textContent="کد تخفیف در سرور ذخیره شد.";await renderAdminCoupons();
