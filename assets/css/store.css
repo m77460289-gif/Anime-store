@@ -1799,3 +1799,11 @@ button:disabled{opacity:.58}
 .account-profile-form label{display:grid;gap:6px}
 .account-profile-form input{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border-color,#ccc);border-radius:8px;background:var(--surface,#fff);color:inherit}
 @media print{.order-card-actions{display:none}}
+
+/* Customer profile save feedback */
+.account-profile-form .form-feedback{display:block;min-height:24px;margin:4px 0 0;padding:0;font-size:13px;line-height:1.9}
+.account-profile-form .form-feedback.is-success{padding:10px 12px;border:1px solid #b9dfc5;border-radius:9px;background:#edf8f0;color:#176b35;font-weight:700}
+.account-profile-form .form-feedback.is-error{padding:10px 12px;border:1px solid #edc2c2;border-radius:9px;background:#fff1f1;color:#a52d2d;font-weight:700}
+.account-profile-form .form-feedback.is-loading{color:#6547ae;font-weight:700}
+.account-profile-form button[type=submit]{min-height:46px;font-weight:800}
+.account-profile-form button[type=submit]:disabled{opacity:.7;cursor:wait}
