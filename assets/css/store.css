@@ -1967,3 +1967,6 @@ button:disabled{opacity:.58}
   .inventory-list-tools label{grid-column:auto}
   .inventory-list-tools>small{white-space:normal}
 }
+
+/* Security: never expose the admin navigation entry in the public storefront. */
+#adminNav[hidden], .main-nav #adminNav[hidden]{display:none!important;visibility:hidden!important;}
