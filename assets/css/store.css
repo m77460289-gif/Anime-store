@@ -1924,3 +1924,5 @@ button:disabled{opacity:.58}
  .loyalty-admin-form .loyalty-enabled-field,.loyalty-admin-form button,.loyalty-admin-form .form-feedback{grid-column:1}
  .loyalty-segments{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.loyalty-customer-rewards{display:grid;gap:10px}.loyalty-customer-rewards h4{margin:0;color:#49366f}
