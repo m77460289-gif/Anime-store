@@ -276,6 +276,7 @@ async function loadOrdersFromSupabase(){
   customerName:row.customer_name,phone:row.customer_phone,
   address:row.shipping_address?.address||"",note:row.notes||"",
   shippingCarrier:row.shipping_carrier||"",trackingNumber:row.tracking_number||"",trackingUrl:row.tracking_url||"",
+  shippingMethodName:row.shipping_method_name||"",shippingCostToman:Number(row.shipping_cost)||0,
   subtotalToman:Number(row.subtotal)||0,discountToman:Number(row.discount_amount)||0,
   totalToman:Number(row.total)||0,
   status:({pending:"PENDING",confirmed:"PROCESSING",processing:"PROCESSING",shipped:"SHIPPED",delivered:"COMPLETED",cancelled:"CANCELLED"})[row.status]||"PENDING",
