@@ -43,6 +43,7 @@
         <button type="button" class="admin-tab" data-admin-tab="products">مدیریت محصولات</button>
         <button type="button" class="admin-tab" data-admin-tab="categories">مدیریت دسته‌بندی‌ها</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">مدیریت سفارش‌ها</button>
+        <button type="button" class="admin-tab" data-admin-tab="shipping">مدیریت روش‌های ارسال</button>
         <button type="button" class="admin-tab" data-admin-tab="customers">مشتریان</button>
         <button type="button" class="admin-tab" data-admin-tab="messages">پیام‌های دریافتی</button>
         <button type="button" class="admin-tab" data-admin-tab="reports">گزارش فروش</button>
@@ -74,6 +75,17 @@
       </section>
       <section class="admin-view" data-admin-view="orders">
         <div id="adminOrderHost"></div>
+      </section>
+      <section class="admin-view" data-admin-view="shipping">
+        <div class="admin-card admin-shipping-manager"><h3>افزودن روش ارسال</h3>
+          <form id="shippingMethodForm" class="shipping-method-form">
+            <label>نام روش ارسال<input name="name" required minlength="2" maxlength="80" placeholder="مثلاً تیپاکس"></label>
+            <label>هزینه ارسال (تومان)<input name="price" type="number" min="0" step="1000" required placeholder="مثلاً ۷۵۰۰۰"></label>
+            <label>توضیحات برای مشتری<input name="description" maxlength="180" placeholder="مثلاً تحویل سریع‌تر در شهرهای تحت پوشش"></label>
+            <label>الگوی لینک رهگیری (اختیاری)<input name="trackingUrlTemplate" type="url" maxlength="1000" dir="ltr" placeholder="https://.../{code}"></label>
+            <button class="button button-primary" type="submit">ذخیره روش ارسال</button><p id="shippingMethodFeedback" class="form-feedback" aria-live="polite"></p>
+          </form>
+        </div><div class="admin-card admin-list-card"><h3>روش‌های ارسال فروشگاه</h3><div id="shippingMethodList"></div></div>
       </section>
       <section class="admin-view" data-admin-view="customers">
         <div class="admin-card admin-list-card">
@@ -247,7 +259,11 @@
     }).join("") : '<p class="muted">هنوز نظری ثبت نشده است.</p>';
   }
 
-  function renderReports(products, orders, users) {
+  function renderShippingMethods(rows){
+ const box=$("#shippingMethodList");if(!box)return;
+ box.innerHTML=rows.length?rows.map(method=>'<article class="shipping-method-row"><div><b>'+esc(method.name)+'</b><small>'+money(method.price)+' · '+esc(method.description||"بدون توضیحات")+'</small></div><span class="shipping-method-state '+(method.is_active?'active':'inactive')+'">'+(method.is_active?'فعال':'غیرفعال')+'</span><div class="shipping-method-actions"><button type="button" data-shipping-edit="'+esc(method.id)+'">ویرایش</button><button type="button" data-shipping-toggle="'+esc(method.id)+'" data-active="'+String(method.is_active)+'">'+(method.is_active?'غیرفعال‌کردن':'فعال‌کردن')+'</button><button type="button" data-shipping-delete="'+esc(method.id)+'">حذف</button></div></article>').join(""):'<p class="muted">هنوز روش ارسالی تعریف نشده است.</p>';
+}
+function renderReports(products, orders, users) {
     const range = $("#adminReportRange")?.value || "30";
     const now = Date.now();
     const cutoff = range === "all" ? 0 : now - Number(range) * 86400000;
@@ -322,7 +338,8 @@
   async function refreshCategories() {
     const client = window.nigaSupabase;
     if (!client) throw new Error("اتصال پایگاه داده در دسترس نیست.");
-    const {data,error} = await client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true});
+    const {data,error} = await client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true}),
+          client.from("shipping_methods").select("id,name,price,description,tracking_url_template,is_active,sort_order").order("sort_order").order("name");
     if (error) throw error;
     const rows = data || [];
     renderCategoryManager(rows);
@@ -348,11 +365,11 @@
     const sequence = ++renderSequence;
     const products = read("niga-demo-products", []);
     const orders = read("niga-demo-orders", []);
-    let users = [], messages = [], reviews = [], categoryRows = [];
+    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [];
     const client = window.nigaSupabase;
     if (client) {
       try {
-        const [profileResult,messageResult,reviewResult,categoryResult] = await Promise.all([
+        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult] = await Promise.all([
           client.from("profiles").select("id,full_name,phone,role,created_at").order("created_at",{ascending:false}),
           client.from("support_messages").select("id,user_id,customer_name,customer_email,subject,message,status,created_at").order("created_at",{ascending:false}),
           client.from("reviews").select("id,product_id,user_id,rating,comment,is_approved,created_at").order("created_at",{ascending:false}),
@@ -362,7 +379,9 @@
         if (messageResult.error) throw messageResult.error;
         if (reviewResult.error) throw reviewResult.error;
         if (categoryResult.error) throw categoryResult.error;
+        if (shippingResult.error) throw shippingResult.error;
         categoryRows = categoryResult.data || [];
+        shippingRows = shippingResult.data || [];
         users = (profileResult.data||[]).map(u=>({id:u.id,name:u.full_name||"مشتری",email:u.id,phone:u.phone,role:u.role==="admin"?"ADMIN":"CUSTOMER"}));
         messages = (messageResult.data||[]).map(m=>({id:m.id,name:m.customer_name,email:m.customer_email,subject:m.subject,message:m.message,createdAt:m.created_at,status:m.status}));
         reviews = (reviewResult.data||[]).map(r=>({id:r.id,productId:r.product_id,userEmail:r.user_id,name:"مشتری · "+String(r.user_id).slice(0,8),rating:r.rating,comment:r.comment,approved:r.is_approved,createdAt:new Date(r.created_at).getTime()}));
@@ -382,9 +401,19 @@
     syncProductCategorySelect(categoryRows);
     renderRecentOrders(orders);
     renderReports(products, orders, users);
+    renderShippingMethods(shippingRows);
   }
 
-  shell.addEventListener("input", event => {
+  shell.addEventListener("submit",async event=>{
+ if(event.target.id!=="shippingMethodForm")return;event.preventDefault();if(!isAdmin())return;
+ const form=event.target,feedback=$("#shippingMethodFeedback"),data=new FormData(form),name=String(data.get("name")||"").trim(),description=String(data.get("description")||"").trim(),rawTemplate=String(data.get("trackingUrlTemplate")||"").trim(),price=Number(data.get("price"));
+ if(name.length<2||name.length>80||!Number.isFinite(price)||price<0||price>1000000000){feedback.textContent="نام یا هزینه ارسال معتبر نیست.";return;}
+ if(rawTemplate){try{const u=new URL(rawTemplate.replace("{code}","TEST"));if(!["http:","https:"].includes(u.protocol))throw new Error();}catch(_error){feedback.textContent="الگوی لینک باید URL معتبر HTTP یا HTTPS باشد.";return;}}
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;feedback.textContent="در حال ذخیره...";
+ try{const {error}=await window.nigaSupabase.from("shipping_methods").insert({name,price,description:description||null,tracking_url_template:rawTemplate||null});if(error)throw error;form.reset();feedback.textContent="روش ارسال ذخیره شد.";await render();}
+ catch(error){feedback.textContent=error.message||"ذخیره روش ارسال ناموفق بود.";}finally{button.disabled=false;}
+});
+shell.addEventListener("input", event => {
     if (event.target.id === "adminProductSearch") renderProducts(latestProducts);
   });
 
@@ -437,6 +466,19 @@
       return;
     }
 
+    const shippingEdit=event.target.closest("[data-shipping-edit]");
+    if(shippingEdit&&isAdmin()){const methodId=shippingEdit.dataset.shippingEdit;(async()=>{try{
+      const {data,error}=await window.nigaSupabase.from("shipping_methods").select("id,name,price,description,tracking_url_template").eq("id",methodId).single();if(error)throw error;
+      const name=prompt("نام روش ارسال:",data.name);if(name===null)return;const price=prompt("هزینه ارسال به تومان:",String(data.price));if(price===null)return;
+      const description=prompt("توضیحات برای مشتری:",data.description||"");if(description===null)return;
+      const tracking_url_template=prompt("الگوی لینک رهگیری (متغیر {code} جایگزین کد می‌شود):",data.tracking_url_template||"");if(tracking_url_template===null)return;
+      const numeric=Number(price);if(name.trim().length<2||!Number.isFinite(numeric)||numeric<0)throw new Error("نام یا هزینه معتبر نیست.");
+      const {error:updateError}=await window.nigaSupabase.from("shipping_methods").update({name:name.trim(),price:numeric,description:description.trim()||null,tracking_url_template:tracking_url_template.trim()||null}).eq("id",methodId);if(updateError)throw updateError;await render();
+    }catch(error){alert("ویرایش روش ارسال ناموفق بود: "+(error.message||"خطای سرور"));}})();return;}
+    const shippingToggle=event.target.closest("[data-shipping-toggle]");
+    if(shippingToggle&&isAdmin()){const {error}=await window.nigaSupabase.from("shipping_methods").update({is_active:shippingToggle.dataset.active!=="true"}).eq("id",shippingToggle.dataset.shippingToggle);if(error)alert(error.message);await render();return;}
+    const shippingDelete=event.target.closest("[data-shipping-delete]");
+    if(shippingDelete&&isAdmin()){if(!confirm("این روش ارسال حذف شود؟ سفارش‌های قبلی اطلاعات روش انتخاب‌شده را حفظ می‌کنند."))return;const {error}=await window.nigaSupabase.from("shipping_methods").delete().eq("id",shippingDelete.dataset.shippingDelete);if(error)alert("حذف نشد: "+error.message);await render();return;}
     const deleteReview = event.target.closest("[data-delete-review]");
     if (deleteReview && isAdmin()) {
       deleteReview.disabled = true;
