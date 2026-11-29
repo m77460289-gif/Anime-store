@@ -8,7 +8,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const client=()=>window.nigaSupabase;
 function subtotal(){
  const cart=read("niga-demo-cart",[]),products=read("niga-demo-products",[]);
- return cart.reduce((sum,item)=>{const p=products.find(x=>String(x.id)===String(item.id)&&x.active!==false);return sum+(p?Number(p.priceToman||0)*Math.max(1,Number(item.qty)||1):0)},0);
+ return cart.reduce((sum,item)=>{const p=products.find(x=>String(x.id)===String(item.id)&&x.active!==false);return sum+(p?Number(item.unitPrice??p.priceToman||0)*Math.max(1,Number(item.qty)||1):0)},0);
 }
 function feedback(message,ok=false){const el=$("#couponFeedback");if(el)el.textContent=message;const summary=$("#couponSummary");if(summary&&!ok)summary.textContent=""}
 async function applyCoupon(){
