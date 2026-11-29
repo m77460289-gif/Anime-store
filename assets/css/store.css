@@ -2122,3 +2122,70 @@ button:disabled{opacity:.58}
  background:#e5daf5;color:#64458f;
 }
 #accountModal .customer-dashboard-main>[hidden]{display:none!important}
+
+
+/* Customer workspace: full-screen separation and compact navigation */
+#accountModal.customer-account-modal.has-customer-session{
+ position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;
+ max-height:100vh;max-height:100dvh;padding:24px 20px 32px;border:0;border-radius:0;
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ background:#f7f5fb;color:#302b43;
+}
+#accountModal.customer-account-modal.has-customer-session::backdrop{background:#17131f}
+#accountModal.customer-account-modal.has-customer-session .customer-dashboard{
+ width:min(1160px,100%);margin:0 auto;
+}
+#accountModal .customer-sidebar nav .customer-nav-link{
+ appearance:none;box-sizing:border-box;width:100%;min-width:0;min-height:39px;
+ display:flex;align-items:center;justify-content:flex-start;gap:9px;
+ padding:7px 10px;border:1px solid transparent;border-radius:10px;
+ background:transparent;color:#5a506b;text-align:right;font-family:inherit;
+ font-size:11px;font-weight:700;line-height:1.5;white-space:normal;cursor:pointer;
+}
+#accountModal .customer-sidebar nav .customer-nav-link span{flex:0 0 24px}
+#accountModal .customer-sidebar nav .customer-nav-link.is-active{
+ border-color:#e4d9f1;background:#eee8f8;color:#64458f;
+ box-shadow:inset -3px 0 0 #805bb2;
+}
+#accountModal .customer-dashboard-main>[hidden]{display:none!important}
+#accountModal.customer-account-modal.has-customer-session .modal-x{
+ position:fixed;z-index:10;top:14px;left:14px;
+}
+@media(max-width:820px){
+ #accountModal.customer-account-modal.has-customer-session{padding:20px 14px 28px}
+ #accountModal .customer-dashboard-layout{grid-template-columns:1fr;gap:12px}
+ #accountModal .customer-sidebar{position:static;display:grid;gap:8px;padding:10px}
+ #accountModal .customer-sidebar nav{
+  display:flex;align-items:center;gap:7px;width:100%;min-width:0;
+  overflow-x:auto;overflow-y:hidden;padding:0 0 3px;scrollbar-width:thin;
+ }
+ #accountModal .customer-sidebar nav .customer-nav-link{
+  width:auto;max-width:100%;min-height:36px;flex:0 0 auto;
+  padding:6px 10px;white-space:nowrap;font-size:11px;
+ }
+ #accountModal .customer-sidebar nav .customer-nav-link span{flex-basis:22px;width:22px;height:22px}
+ #accountModal .customer-sidebar-note{display:none}
+ #accountModal .customer-logout-button{width:auto;justify-self:start;min-height:36px;margin-top:2px}
+}
+@media(max-width:580px){
+ #accountModal.customer-account-modal.has-customer-session{
+  padding:14px 10px calc(18px + env(safe-area-inset-bottom));
+ }
+ #accountModal .customer-dashboard{gap:10px}
+ #accountModal .customer-dashboard-hero{
+  align-items:stretch;flex-direction:column;gap:12px;min-height:0;
+  padding:20px 16px;border-radius:15px;
+ }
+ #accountModal .customer-dashboard-copy h2{font-size:20px}
+ #accountModal .customer-dashboard-copy p{font-size:10px}
+ #accountModal .customer-user-wrap{min-width:0}
+ #accountModal .customer-sidebar{padding:9px;border-radius:13px}
+ #accountModal .customer-sidebar-title{padding-bottom:0}
+ #accountModal .customer-sidebar nav{gap:6px}
+ #accountModal .customer-sidebar nav .customer-nav-link{min-height:34px;padding:5px 8px;font-size:10px}
+ #accountModal .customer-sidebar nav .customer-nav-link span{flex-basis:20px;width:20px;height:20px}
+ #accountModal .customer-dashboard-main{gap:10px}
+ #accountModal .customer-panel-card{padding:14px 12px;border-radius:13px}
+ #accountModal .account-profile-form{grid-template-columns:1fr}
+ #accountModal .account-profile-form button{width:100%}
+}
