@@ -38,39 +38,56 @@
   shell.innerHTML = `
     <div class="admin-stats" id="adminStats" aria-live="polite"></div>
     <div class="admin-workspace">
-      <div class="admin-section-picker">
-        <div class="admin-section-picker-copy">
-          <span>ناوبری سریع</span>
-          <strong>بخش موردنظر را انتخاب کن</strong>
+      <div class="admin-section-toolbar">
+        <button type="button" class="admin-menu-toggle" id="adminMenuOpen" aria-controls="adminMenuOverlay" aria-expanded="false">
+          <span class="admin-menu-toggle-icon" aria-hidden="true">☰</span>
+          <span>منوی مدیریت</span>
+        </button>
+        <div class="admin-current-section" aria-live="polite">
+          <small>بخش فعلی</small>
+          <strong id="adminCurrentSectionTitle">نمای کلی فروشگاه</strong>
         </div>
-        <label class="admin-section-select-wrap" for="adminSectionSelect">
-          <span class="admin-section-select-label">انتخاب بخش مدیریت</span>
-          <select id="adminSectionSelect" aria-label="انتخاب بخش پنل مدیریت">
-            <optgroup label="نمای کلی">
-              <option value="overview">نمای کلی فروشگاه</option>
-            </optgroup>
-            <optgroup label="مدیریت کالا و انبار">
-              <option value="products">مدیریت محصولات</option>
-              <option value="inventory">مدیریت انبار</option>
-              <option value="categories">مدیریت دسته‌بندی‌ها</option>
-            </optgroup>
-            <optgroup label="سفارش و ارسال">
-              <option value="orders">مدیریت سفارش‌ها</option>
-              <option value="returns">مرجوعی و تعویض</option>
-              <option value="shipping">روش‌های ارسال</option>
-            </optgroup>
-            <optgroup label="مشتریان و ارتباط">
-              <option value="customers">مشتریان</option>
-              <option value="messages">پیام‌های دریافتی</option>
-              <option value="reviews">نظرات مشتریان</option>
-            </optgroup>
-            <optgroup label="فروش و بازاریابی">
-              <option value="reports">گزارش فروش</option>
-              <option value="coupons">کدهای تخفیف</option>
-              <option value="loyalty">باشگاه مشتریان و بازاریابی</option>
-            </optgroup>
-          </select>
-        </label>
+      </div>
+      <div class="admin-menu-overlay" id="adminMenuOverlay" hidden>
+        <aside class="admin-side-menu" role="dialog" aria-modal="true" aria-labelledby="adminMenuTitle" tabindex="-1">
+          <div class="admin-side-menu-head">
+            <div>
+              <small>داشبورد نیگا</small>
+              <h3 id="adminMenuTitle">منوی مدیریت</h3>
+            </div>
+            <button type="button" class="admin-menu-close" id="adminMenuClose" aria-label="بستن منو">×</button>
+          </div>
+          <nav class="admin-menu-nav" aria-label="بخش‌های پنل مدیریت">
+            <div class="admin-menu-group">
+              <span>نمای کلی</span>
+              <button type="button" class="admin-menu-item active" data-admin-tab="overview"><i aria-hidden="true">⌂</i><b>نمای کلی فروشگاه</b></button>
+            </div>
+            <div class="admin-menu-group">
+              <span>مدیریت کالا و انبار</span>
+              <button type="button" class="admin-menu-item" data-admin-tab="products"><i aria-hidden="true">▦</i><b>مدیریت محصولات</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="inventory"><i aria-hidden="true">▤</i><b>مدیریت انبار</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="categories"><i aria-hidden="true">▧</i><b>مدیریت دسته‌بندی‌ها</b></button>
+            </div>
+            <div class="admin-menu-group">
+              <span>سفارش و ارسال</span>
+              <button type="button" class="admin-menu-item" data-admin-tab="orders"><i aria-hidden="true">▣</i><b>مدیریت سفارش‌ها</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="returns"><i aria-hidden="true">↩</i><b>مرجوعی و تعویض</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="shipping"><i aria-hidden="true">⇢</i><b>روش‌های ارسال</b></button>
+            </div>
+            <div class="admin-menu-group">
+              <span>مشتریان و ارتباط</span>
+              <button type="button" class="admin-menu-item" data-admin-tab="customers"><i aria-hidden="true">♙</i><b>مشتریان</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="messages"><i aria-hidden="true">✉</i><b>پیام‌های دریافتی</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="reviews"><i aria-hidden="true">☆</i><b>نظرات مشتریان</b></button>
+            </div>
+            <div class="admin-menu-group">
+              <span>فروش و بازاریابی</span>
+              <button type="button" class="admin-menu-item" data-admin-tab="reports"><i aria-hidden="true">▥</i><b>گزارش فروش</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="coupons"><i aria-hidden="true">٪</i><b>کدهای تخفیف</b></button>
+              <button type="button" class="admin-menu-item" data-admin-tab="loyalty"><i aria-hidden="true">◇</i><b>باشگاه مشتریان و بازاریابی</b></button>
+            </div>
+          </nav>
+        </aside>
       </div>
       <section class="admin-view active" data-admin-view="overview">
         <div class="admin-card admin-overview-card">
@@ -231,13 +248,66 @@
     return adminUser()?.role === "ADMIN";
   }
 
+  const adminSectionTitles = {
+    overview: "نمای کلی فروشگاه", products: "مدیریت محصولات",
+    inventory: "مدیریت انبار", categories: "مدیریت دسته‌بندی‌ها",
+    orders: "مدیریت سفارش‌ها", returns: "مرجوعی و تعویض",
+    shipping: "روش‌های ارسال", customers: "مشتریان",
+    messages: "پیام‌های دریافتی", reports: "گزارش فروش",
+    coupons: "کدهای تخفیف", loyalty: "باشگاه مشتریان و بازاریابی",
+    reviews: "نظرات مشتریان"
+  };
+
   function setTab(tabName) {
-    const selector = $("#adminSectionSelect", shell);
-    if (selector) selector.value = tabName;
+    shell.querySelectorAll("[data-admin-tab]").forEach(button => {
+      const active = button.dataset.adminTab === tabName;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
     shell.querySelectorAll("[data-admin-view]").forEach(view => {
       view.classList.toggle("active", view.dataset.adminView === tabName);
     });
+    const title = $("#adminCurrentSectionTitle", shell);
+    if (title) title.textContent = adminSectionTitles[tabName] || "پنل مدیریت";
   }
+
+  const adminMenuOverlay = $("#adminMenuOverlay", shell);
+  const adminMenuOpen = $("#adminMenuOpen", shell);
+  const adminMenuClose = $("#adminMenuClose", shell);
+
+  function openAdminMenu() {
+    if (!adminMenuOverlay || !adminMenuOpen) return;
+    adminMenuOverlay.hidden = false;
+    document.body.classList.add("admin-menu-open");
+    adminMenuOpen.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => {
+      adminMenuOverlay.classList.add("is-open");
+      adminMenuClose?.focus();
+    });
+  }
+
+  function closeAdminMenu(restoreFocus = true) {
+    if (!adminMenuOverlay || adminMenuOverlay.hidden) return;
+    adminMenuOverlay.classList.remove("is-open");
+    document.body.classList.remove("admin-menu-open");
+    adminMenuOpen?.setAttribute("aria-expanded", "false");
+    window.setTimeout(() => {
+      if (!adminMenuOverlay.classList.contains("is-open")) adminMenuOverlay.hidden = true;
+    }, 280);
+    if (restoreFocus) adminMenuOpen?.focus();
+  }
+
+  adminMenuOpen?.addEventListener("click", openAdminMenu);
+  adminMenuClose?.addEventListener("click", () => closeAdminMenu());
+  adminMenuOverlay?.addEventListener("click", event => {
+    if (event.target === adminMenuOverlay) closeAdminMenu();
+  });
+  shell.addEventListener("keydown", event => {
+    if (event.key === "Escape" && adminMenuOverlay?.classList.contains("is-open")) {
+      closeAdminMenu();
+    }
+  });
 
   function renderStats(products, orders, users, messages) {
     const activeProducts = products.filter(product => product.active !== false);
@@ -865,15 +935,7 @@ function syncProductCategorySelect(categories) {
  try{const {error}=await window.nigaSupabase.from("shipping_methods").insert({name,price,description:description||null,tracking_url_template:rawTemplate||null});if(error)throw error;form.reset();feedback.textContent="روش ارسال ذخیره شد.";await render();}
  catch(error){feedback.textContent=error.message||"ذخیره روش ارسال ناموفق بود.";}finally{button.disabled=false;}
 });
-shell.addEventListener("change", event => {
-    if (event.target.id !== "adminSectionSelect") return;
-    const validTabs = ["overview","products","inventory","categories","orders","returns","shipping","customers","messages","reports","coupons","loyalty","reviews"];
-    if (!validTabs.includes(event.target.value)) return;
-    setTab(event.target.value);
-    render();
-  });
-
-  shell.addEventListener("input", event => {
+shell.addEventListener("input", event => {
     if (event.target.id === "adminProductSearch") renderProducts(latestProducts);
     if (event.target.id === "inventoryItemSearch") renderInventoryPicker();
     if (event.target.id === "inventoryStockSearch") filterInventoryStockRows();
@@ -883,6 +945,7 @@ shell.addEventListener("change", event => {
     const tab = event.target.closest("[data-admin-tab]");
     if (tab) {
       setTab(tab.dataset.adminTab);
+      closeAdminMenu();
       render();
       return;
     }
