@@ -187,7 +187,7 @@
     const allRows = latestProducts.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     const query = normalizeSearch($("#adminProductSearch")?.value || "");
     const rows = query ? allRows.filter(product => normalizeSearch([
-      product.name, product.category, product.slug, product.id, product.description,
+      product.name, product.category, product.slug, product.id, product.description, ...(product.variants || []).flatMap(variant => Object.values(variant.options || {})),
       product.active === false ? "غیرفعال" : "فعال"
     ].join(" ")).includes(query)) : allRows;
     const counter = $("#adminProductSearchCount");
@@ -201,13 +201,14 @@
     list.innerHTML = `
       <div class="admin-table-wrap">
         <table class="admin-table">
-          <thead><tr><th>محصول</th><th>دسته‌بندی</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+          <thead><tr><th>محصول</th><th>دسته‌بندی</th><th>قیمت</th><th>موجودی پایه</th><th>تنوع‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead>
           <tbody>${rows.map(product => `
             <tr>
               <td><div class="admin-product-cell"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(product.imageUrl || "assets/images/gojo-poster.webp")}" alt="" onerror="this.onerror=null;this.src='assets/images/product-poster-01.svg'"><b>${esc(product.name)}</b></div></td>
               <td>${esc(product.category || "سایر")}</td>
               <td>${Number(product.priceToman) > 0 ? (Number(product.compareAtPrice)>Number(product.priceToman)?`<span class="admin-price-old">${money(product.compareAtPrice)}</span><strong class="admin-price-sale">${money(product.priceToman)}</strong>`:money(product.priceToman)) : "قیمت ثبت نشده"}</td>
               <td>${product.stock == null ? "نامحدود" : number(product.stock)}</td>
+              <td>${number((product.variants || []).length)} مورد</td>
               <td><span class="admin-status ${product.active === false ? "inactive" : "active"}">${product.active === false ? "غیرفعال" : "فعال"}</span></td>
               <td class="admin-row-actions">
                 <button type="button" data-edit-product="${esc(product.id)}">ویرایش</button>
