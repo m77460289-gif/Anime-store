@@ -385,7 +385,7 @@ function renderReports(products, orders, users) {
     const sequence = ++renderSequence;
     const products = read("niga-demo-products", []);
     const orders = read("niga-demo-orders", []);
-    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [];
+    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [], returnRows = [];
     const client = window.nigaSupabase;
     if (client) {
       try {
@@ -405,6 +405,7 @@ function renderReports(products, orders, users) {
         if (returnResult.error) throw returnResult.error;
         categoryRows = categoryResult.data || [];
         shippingRows = shippingResult.data || [];
+        returnRows = returnResult.data || [];
         users = (profileResult.data||[]).map(u=>({id:u.id,name:u.full_name||"مشتری",email:u.id,phone:u.phone,role:u.role==="admin"?"ADMIN":"CUSTOMER"}));
         messages = (messageResult.data||[]).map(m=>({id:m.id,name:m.customer_name,email:m.customer_email,subject:m.subject,message:m.message,createdAt:m.created_at,status:m.status}));
         reviews = (reviewResult.data||[]).map(r=>({id:r.id,productId:r.product_id,userEmail:r.user_id,name:"مشتری · "+String(r.user_id).slice(0,8),rating:r.rating,comment:r.comment,approved:r.is_approved,createdAt:new Date(r.created_at).getTime()}));
@@ -425,7 +426,7 @@ function renderReports(products, orders, users) {
     renderRecentOrders(orders);
     renderReports(products, orders, users);
     renderShippingMethods(shippingRows);
-    await renderReturnRequests(returnResult.data||[]);
+    await renderReturnRequests(returnRows);
   }
 
   shell.addEventListener("submit",async event=>{
