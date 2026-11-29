@@ -104,7 +104,18 @@
         <div class="admin-card inventory-movement-card"><h3>ثبت گردش کالا</h3>
           <p class="muted">ورود، خروج یا اصلاح موجودی را ثبت کن. هر عملیات در تاریخچه انبار ذخیره می‌شود.</p>
           <form id="inventoryMovementForm" class="inventory-movement-form">
-            <label>کالا یا تنوع<select id="inventoryItemSelect" name="item" required><option value="">در حال بارگذاری فهرست...</option></select></label>
+            <label class="inventory-item-field">کالا یا تنوع
+              <div class="inventory-picker">
+                <div class="inventory-picker-search">
+                  <span aria-hidden="true">⌕</span>
+                  <input id="inventoryItemSearch" type="search" inputmode="search" autocomplete="off" placeholder="نام کالا، SKU، رنگ، سایز یا مدل..." aria-label="جست‌وجوی کالا در فهرست انبار" aria-controls="inventoryItemSelect">
+                  <small id="inventoryItemSearchCount" aria-live="polite">در حال بارگذاری…</small>
+                </div>
+                <select id="inventoryItemSelect" name="item" required aria-describedby="inventoryPickerHelp"><option value="">در حال بارگذاری فهرست...</option></select>
+                <small id="inventoryPickerHelp" class="inventory-picker-help">برای نمونه «گوجو»، «A3»، «آبی» یا کد SKU را جست‌وجو کن.</small>
+                <div id="inventorySelectedItem" class="inventory-selected-item" aria-live="polite">بعد از انتخاب کالا، موجودی و مشخصات آن نمایش داده می‌شود.</div>
+              </div>
+            </label>
             <label>نوع عملیات<select name="movementType" id="inventoryMovementType" required><option value="inbound">ورود به انبار</option><option value="outbound">خروج از انبار</option><option value="adjustment">اصلاح / شمارش موجودی</option></select></label>
             <label><span id="inventoryQuantityLabel">تعداد ورودی</span><input name="quantity" type="number" min="0" max="1000000" step="1" required value="1"><small id="inventoryQuantityHint">تعداد کالای واردشده را وارد کن.</small></label>
             <label>دلیل عملیات<select name="reason" required><option value="خرید از تأمین‌کننده">خرید از تأمین‌کننده</option><option value="برگشت کالا به انبار">برگشت کالا به انبار</option><option value="کالای آسیب‌دیده">کالای آسیب‌دیده</option><option value="اصلاح شمارش انبار">اصلاح شمارش انبار</option><option value="مصرف داخلی">مصرف داخلی</option><option value="سایر موارد">سایر موارد</option></select></label>
@@ -113,7 +124,14 @@
           </form>
         </div>
         <div class="admin-card inventory-alert-card"><h3>هشدار کمبود موجودی</h3><p class="muted">مواردی که موجودی آن‌ها به حد هشدار یا پایین‌تر رسیده است.</p><div id="inventoryLowStock"></div></div>
-        <div class="admin-card admin-list-card"><h3>موجودی محصولات و تنوع‌ها</h3><div id="inventoryStockList"></div></div>
+        <div class="admin-card admin-list-card"><h3>موجودی محصولات و تنوع‌ها</h3>
+          <div class="inventory-list-tools">
+            <label for="inventoryStockSearch">جست‌وجو در فهرست موجودی</label>
+            <input id="inventoryStockSearch" type="search" inputmode="search" autocomplete="off" placeholder="نام کالا، SKU، رنگ، سایز یا مدل...">
+            <small id="inventoryStockSearchCount" aria-live="polite"></small>
+          </div>
+          <div id="inventoryStockList"></div>
+        </div>
         <div class="admin-card admin-list-card"><h3>تاریخچه ورود، خروج و تغییر موجودی</h3><div id="inventoryMovementHistory"></div></div>
       </section>
       <section class="admin-view" data-admin-view="categories">
@@ -473,19 +491,103 @@ function renderReports(products, orders, users) {
     target.innerHTML=cards.length?cards.join(""):'<p class="muted">هنوز درخواست مرجوعی یا تعویضی ثبت نشده است.</p>';
   }
 
+  function normalizeInventorySearch(value) {
+    return String(value ?? "").toLocaleLowerCase("fa")
+      .replace(/[يى]/g,"ی").replace(/ك/g,"ک")
+      .replace(/[۰-۹]/g,digit=>String(digit.charCodeAt(0)-1776))
+      .replace(/[٠-٩]/g,digit=>String(digit.charCodeAt(0)-1632))
+      .replace(/[\u200c\u200f]/g," ").replace(/\s+/g," ").trim();
+  }
+
+  function formatInventoryOptions(options) {
+    return Object.entries(options||{}).map(([key,value])=>({
+      color:"رنگ",size:"سایز",model:"مدل"
+    }[key]||key)+": "+value).join(" · ");
+  }
+
+  function inventorySearchText(item) {
+    return normalizeInventorySearch([
+      item.name,item.sku,item.id,String(item.id||"").slice(0,8),
+      item.productId,formatInventoryOptions(item.options),
+      ...Object.entries(item.options||{}).flatMap(([key,value])=>[key,value])
+    ].join(" "));
+  }
+
+  function inventorySearchMatches(item,query) {
+    const tokens=normalizeInventorySearch(query).split(" ").filter(Boolean);
+    if(!tokens.length)return true;
+    const haystack=inventorySearchText(item);
+    return tokens.every(token=>haystack.includes(token));
+  }
+
+  function renderInventoryPicker() {
+    const select=$("#inventoryItemSelect"),search=$("#inventoryItemSearch");
+    if(!select)return;
+    const previous=select.value;
+    const selected=inventoryItems.find(item=>item.itemType+":"+item.id===previous);
+    const query=search?.value||"";
+    const matches=inventoryItems.filter(item=>inventorySearchMatches(item,query));
+    const stockText=item=>item.stock===null?"نامحدود":number(item.stock);
+    const optionLabel=item=>{
+      const details=item.itemType==="variant"?formatInventoryOptions(item.options):"محصول اصلی";
+      return [item.name,details,item.sku?"SKU: "+item.sku:"",
+        "موجودی: "+stockText(item),item.active?"فعال":"غیرفعال"].filter(Boolean).join(" · ");
+    };
+    const selectedOutsideSearch=selected&&!matches.some(item=>item.itemType+":"+item.id===previous);
+    select.innerHTML='<option value="">انتخاب کالا یا تنوع</option>'
+      +(selectedOutsideSearch?'<option value="'+esc(previous)+'">گزینه انتخاب‌شده (خارج از نتایج): '+esc(optionLabel(selected))+'</option>':"")
+      +(matches.length?matches.map(item=>'<option value="'+item.itemType+':'+esc(item.id)+'">'+esc(optionLabel(item))+'</option>').join("")
+        :'<option value="" disabled>کالایی با این مشخصات پیدا نشد</option>');
+    if(selected)select.value=previous;
+    const counter=$("#inventoryItemSearchCount");
+    if(counter)counter.textContent=number(matches.length)+" از "+number(inventoryItems.length)+" مورد";
+    const preview=$("#inventorySelectedItem");
+    if(preview){
+      if(!selected)preview.textContent="بعد از انتخاب کالا، موجودی و مشخصات آن نمایش داده می‌شود.";
+      else{
+        const details=selected.itemType==="variant"?formatInventoryOptions(selected.options):"محصول اصلی";
+        preview.innerHTML='<strong>'+esc(selected.name)+'</strong>'
+          +'<span>'+esc(details)+(selected.sku?' · SKU: '+esc(selected.sku):"")+'</span>'
+          +'<small>موجودی فعلی: '+esc(stockText(selected))+' · حد هشدار: '+number(selected.threshold)+' · '+(selected.active?"فعال":"غیرفعال")+'</small>'
+          +(selected.stock===null?'<small class="inventory-unlimited-note">این کالا نامحدود است. برای تعیین موجودی واقعی، عملیات «اصلاح / شمارش موجودی» را انتخاب کن؛ اولین گردش، موجودی نامحدود را به موجودی عددی تبدیل می‌کند.</small>':"");
+      }
+    }
+  }
+
+  function filterInventoryStockRows() {
+    const host=$("#inventoryStockList");
+    if(!host)return;
+    const tokens=normalizeInventorySearch($("#inventoryStockSearch")?.value||"").split(" ").filter(Boolean);
+    const rows=[...host.querySelectorAll("tbody tr[data-inventory-stock-search]")];
+    let visible=0;
+    rows.forEach(row=>{
+      const haystack=normalizeInventorySearch(row.dataset.inventoryStockSearch||"");
+      const matches=tokens.every(token=>haystack.includes(token));
+      row.style.display=matches?"":"none";
+      if(matches)visible++;
+    });
+    const emptyRow=host.querySelector(".inventory-search-empty-row");
+    if(emptyRow)emptyRow.style.display=visible?"none":"";
+    const counter=$("#inventoryStockSearchCount");
+    if(counter)counter.textContent=number(visible)+" از "+number(rows.length)+" قلم";
+  }
+
   function renderInventory(productRows,variantRows,movementRows) {
     const variantProducts=new Set((variantRows||[]).filter(item=>item.is_active).map(item=>String(item.product_id)));
     const baseItems=(productRows||[]).filter(item=>!variantProducts.has(String(item.id))).map(item=>({
-      itemType:"product",id:item.id,name:item.name,options:{},stock:item.stock,
+      itemType:"product",id:item.id,name:item.name,options:{},sku:"",
+      stock:item.stock===null?null:Number(item.stock)||0,
       threshold:Number(item.low_stock_threshold??5),active:item.is_active!==false
     }));
     const variantItems=(variantRows||[]).map(item=>({
       itemType:"variant",id:item.id,productId:item.product_id,
-      name:item.products?.name||"محصول حذف‌شده",sku:item.sku,options:item.options||{},
-      stock:Number(item.stock)||0,threshold:Number(item.low_stock_threshold??5),active:item.is_active!==false
+      name:item.products?.name||"محصول حذف‌شده",sku:item.sku||"",options:item.options||{},
+      stock:item.stock===null?null:Number(item.stock)||0,
+      threshold:Number(item.low_stock_threshold??5),active:item.is_active!==false
     }));
-    inventoryItems=[...baseItems,...variantItems];
-    const formatOptions=options=>Object.entries(options||{}).map(([key,value])=>({color:"رنگ",size:"سایز",model:"مدل"}[key]||key)+": "+value).join(" · ");
+    inventoryItems=[...baseItems,...variantItems].sort((a,b)=>
+      String(a.name).localeCompare(String(b.name),"fa")||String(a.sku||"").localeCompare(String(b.sku||""))
+    );
     const stockText=item=>item.stock===null?"نامحدود":number(item.stock);
     const low=inventoryItems.filter(item=>item.stock!==null&&item.stock<=item.threshold);
     const total=inventoryItems.reduce((sum,item)=>sum+(item.stock===null?0:Number(item.stock)||0),0);
@@ -495,26 +597,19 @@ function renderReports(products, orders, users) {
       ["جمع موجودی قابل‌شمارش",number(total)],
       ["نیازمند شارژ",number(low.length)]
     ].map(([label,value])=>'<article><small>'+label+'</small><b>'+value+'</b></article>').join("");
-    const select=$("#inventoryItemSelect");
-    if(select){
-      const previous=select.value;
-      select.innerHTML='<option value="">انتخاب کالا یا تنوع</option>'+inventoryItems.map(item=>{
-        const details=item.itemType==="variant"?formatOptions(item.options):"محصول اصلی";
-        return '<option value="'+item.itemType+':'+esc(item.id)+'">'+esc(item.name)+(details?' — '+esc(details):"")+' · موجودی: '+esc(stockText(item))+'</option>';
-      }).join("");
-      if(inventoryItems.some(item=>item.itemType+":"+item.id===previous))select.value=previous;
-    }
+    renderInventoryPicker();
     const lowHost=$("#inventoryLowStock");
-    if(lowHost)lowHost.innerHTML=low.length?'<div class="inventory-low-list">'+low.map(item=>'<div><span><b>'+esc(item.name)+'</b><small>'+(item.itemType==="variant"?esc(formatOptions(item.options)):"محصول اصلی")+'</small></span><strong>'+number(item.stock)+' / حد هشدار '+number(item.threshold)+'</strong></div>').join("")+'</div>':'<p class="muted">در حال حاضر کالایی به حد هشدار نرسیده است.</p>';
+    if(lowHost)lowHost.innerHTML=low.length?'<div class="inventory-low-list">'+low.map(item=>'<div><span><b>'+esc(item.name)+'</b><small>'+(item.itemType==="variant"?esc(formatInventoryOptions(item.options)):"محصول اصلی")+'</small></span><strong>'+number(item.stock)+' / حد هشدار '+number(item.threshold)+'</strong></div>').join("")+'</div>':'<p class="muted">در حال حاضر کالایی به حد هشدار نرسیده است.</p>';
     const stockHost=$("#inventoryStockList");
     if(stockHost)stockHost.innerHTML=inventoryItems.length?'<div class="admin-table-wrap"><table class="admin-table inventory-table"><thead><tr><th>کالا</th><th>نوع</th><th>موجودی</th><th>حد هشدار</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+inventoryItems.map(item=>{
       const isLow=item.stock!==null&&item.stock<=item.threshold;
-      return '<tr><td><b>'+esc(item.name)+'</b><small class="inventory-variant-label">'+(item.itemType==="variant"?esc(formatOptions(item.options)):"محصول اصلی")+'</small></td><td>'+(item.itemType==="variant"?"تنوع":"محصول")+'</td><td><strong>'+esc(stockText(item))+'</strong></td><td><input class="inventory-threshold-input" type="number" min="0" max="1000000" step="1" value="'+String(item.threshold)+'" data-stock-threshold-input="'+item.itemType+':'+esc(item.id)+'" aria-label="حد هشدار '+esc(item.name)+'"></td><td><span class="admin-status '+(isLow?"inactive":item.active?"active":"inactive")+'">'+(item.stock===null?"نامحدود":isLow?"کمبود موجودی":item.active?"موجود":"غیرفعال")+'</span></td><td><button type="button" data-save-stock-threshold="'+item.itemType+':'+esc(item.id)+'">ذخیره حد هشدار</button></td></tr>';
-    }).join("")+'</tbody></table></div>':'<p class="muted">موردی برای مدیریت موجودی وجود ندارد.</p>';
+      return '<tr data-inventory-stock-search="'+esc(inventorySearchText(item))+'"><td><b>'+esc(item.name)+'</b><small class="inventory-variant-label">'+(item.itemType==="variant"?esc(formatInventoryOptions(item.options)):"محصول اصلی")+(item.sku?" · SKU: "+esc(item.sku):"")+'</small></td><td>'+(item.itemType==="variant"?"تنوع":"محصول")+'</td><td><strong>'+esc(stockText(item))+'</strong></td><td><input class="inventory-threshold-input" type="number" min="0" max="1000000" step="1" value="'+String(item.threshold)+'" data-stock-threshold-input="'+item.itemType+':'+esc(item.id)+'" aria-label="حد هشدار '+esc(item.name)+'"></td><td><span class="admin-status '+(isLow?"inactive":item.active?"active":"inactive")+'">'+(item.stock===null?"نامحدود":isLow?"کمبود موجودی":item.active?"موجود":"غیرفعال")+'</span></td><td><button type="button" data-save-stock-threshold="'+item.itemType+':'+esc(item.id)+'">ذخیره حد هشدار</button></td></tr>';
+    }).join("")+'<tr class="inventory-search-empty-row"><td colspan="6">کالایی با این مشخصات پیدا نشد.</td></tr></tbody></table></div>':'<p class="muted">موردی برای مدیریت موجودی وجود ندارد.</p>';
+    filterInventoryStockRows();
     const historyHost=$("#inventoryMovementHistory");
     const movementLabels={opening:"موجودی اولیه",sale:"فروش آنلاین",inbound:"ورود به انبار",outbound:"خروج از انبار",adjustment:"اصلاح موجودی",return:"مرجوعی",exchange:"تعویض"};
     if(historyHost)historyHost.innerHTML=(movementRows||[]).length?'<div class="admin-table-wrap"><table class="admin-table inventory-history-table"><thead><tr><th>زمان</th><th>کالا</th><th>نوع گردش</th><th>تغییر</th><th>موجودی قبل / بعد</th><th>دلیل</th><th>توضیحات</th></tr></thead><tbody>'+movementRows.map(row=>{
-      const variant=formatOptions(row.variant_options),delta=Number(row.quantity_delta)||0;
+      const variant=formatInventoryOptions(row.variant_options),delta=Number(row.quantity_delta)||0;
       return '<tr><td>'+esc(new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short"}).format(new Date(row.created_at)))+'</td><td><b>'+esc(row.item_name)+'</b><small class="inventory-variant-label">'+(variant?esc(variant):row.item_type==="product"?"محصول اصلی":"تنوع")+'</small></td><td>'+esc(movementLabels[row.movement_type]||row.movement_type)+'</td><td class="'+(delta>0?"inventory-positive":delta<0?"inventory-negative":"")+'">'+(delta>0?"+":"")+number(delta)+'</td><td>'+number(row.stock_before)+' ← '+number(row.stock_after)+'</td><td>'+esc(row.reason)+'</td><td>'+esc(row.note||"—")+'</td></tr>';
     }).join("")+'</tbody></table></div>':'<p class="muted">هنوز گردش موجودی ثبت نشده است.</p>';
   }
@@ -731,6 +826,8 @@ function renderReports(products, orders, users) {
 });
 shell.addEventListener("input", event => {
     if (event.target.id === "adminProductSearch") renderProducts(latestProducts);
+    if (event.target.id === "inventoryItemSearch") renderInventoryPicker();
+    if (event.target.id === "inventoryStockSearch") filterInventoryStockRows();
   });
 
   shell.addEventListener("click", async event => {
@@ -861,6 +958,7 @@ shell.addEventListener("input", event => {
       else if(type==="outbound"){if(label)label.textContent="تعداد خروجی";if(hint)hint.textContent="تعداد کالایی را که از انبار خارج می‌شود وارد کن.";if(input)input.min="1";}
       else{if(label)label.textContent="تعداد ورودی";if(hint)hint.textContent="تعداد کالای واردشده به انبار را وارد کن.";if(input)input.min="1";}
     }
+    if(event.target.id==="inventoryItemSelect")renderInventoryPicker();
     if(event.target.id==="adminReportRange")render();
   });
 

@@ -1937,3 +1937,33 @@ button:disabled{opacity:.58}
 .loyalty-segment-card li span{grid-column:1;color:#746b84;font-size:10px;direction:ltr;text-align:right}
 .loyalty-segment-card li code{grid-column:2;grid-row:1/3;align-self:center;color:#81768f;font-size:10px}
 .loyalty-segment-card>p{margin:0;color:#82788f;font-size:10px}
+
+
+/* Inventory search and item identification */
+.inventory-picker{display:grid;gap:8px;min-width:0}
+.inventory-picker-search{display:flex;align-items:center;gap:9px;min-height:48px;padding:6px 11px;border:1px solid #d9d1e7;border-radius:11px;background:#fbfaff;color:#604b8a;transition:border-color .18s,box-shadow .18s}
+.inventory-picker-search:focus-within{border-color:#896bd0;background:#fff;box-shadow:0 0 0 3px #896bd01c}
+.inventory-picker-search>span{flex:0 0 auto;font:900 22px/1 Tahoma,sans-serif;color:#896bd0}
+.inventory-picker-search input{flex:1 1 auto;width:100%;min-width:0;min-height:34px!important;padding:4px 0!important;border:0!important;outline:0!important;background:transparent!important;color:#302b43!important;font:700 12px/1.8 Vazirmatn,Tahoma,sans-serif!important;box-shadow:none!important}
+.inventory-picker-search input::placeholder{color:#8d849e;opacity:1}
+.inventory-picker-search small{flex:0 0 auto;color:#6e5a91;font-size:10px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inventory-picker select{width:100%;min-width:0;min-height:46px;padding:8px 10px;border:1px solid #d9d1e7;border-radius:10px;background:#fff;color:#302b43;font:600 12px/1.8 Vazirmatn,Tahoma,sans-serif}
+.inventory-picker select:focus,.inventory-list-tools input:focus{outline:0;border-color:#896bd0;box-shadow:0 0 0 3px #896bd01c}
+.inventory-picker-help{color:#80758f;font-size:10px;font-weight:500;line-height:1.9}
+.inventory-selected-item{display:grid;gap:3px;padding:10px 12px;border:1px solid #e6e0ef;border-radius:10px;background:#faf9fd;color:#55486c;font-size:11px;line-height:1.9}
+.inventory-selected-item strong{color:#3d3156;font-size:12px}
+.inventory-selected-item>span,.inventory-selected-item>small{color:#756b87;font-size:10px;overflow-wrap:anywhere}
+.inventory-selected-item .inventory-unlimited-note{padding-top:5px;color:#95611d}
+.inventory-list-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center;margin:12px 0 15px}
+.inventory-list-tools label{grid-column:1/-1;color:#514765;font-size:11px;font-weight:800}
+.inventory-list-tools input{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid #ddd6e9;border-radius:10px;background:#fbfaff;color:#302b43;font:600 12px Vazirmatn,Tahoma,sans-serif}
+.inventory-list-tools>small{color:#756b87;font-size:10px;font-weight:800;white-space:nowrap}
+.inventory-search-empty-row td{text-align:center!important;padding:18px!important;color:#766b89!important;background:#faf9fd!important}
+@media(max-width:680px){
+  .inventory-picker-search{gap:7px;padding-inline:9px}
+  .inventory-picker-search input{font-size:11px!important}
+  .inventory-picker-search small{font-size:9px}
+  .inventory-list-tools{grid-template-columns:minmax(0,1fr)}
+  .inventory-list-tools label{grid-column:auto}
+  .inventory-list-tools>small{white-space:normal}
+}
