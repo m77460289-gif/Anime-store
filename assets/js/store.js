@@ -113,6 +113,7 @@ async function loadLoyaltyAccount(reward = null){
    if(!form)return;
    event.preventDefault();
    if(!current||!window.nigaSupabase)return;
+   const requestUserId=current.id;
    const points=Number(new FormData(form).get("points"));
    const feedback=$("#loyaltyRedeemFeedback",host);
    const button=form.querySelector('button[type="submit"]');
@@ -122,7 +123,7 @@ async function loadLoyaltyAccount(reward = null){
    try{
     const result=await window.nigaSupabase.rpc("redeem_loyalty_points",{p_points:points});
     if(result.error)throw result.error;
-    if(current&&current.id===userId)await loadLoyaltyAccount(result.data);
+    if(current&&current.id===requestUserId)await loadLoyaltyAccount(result.data);
    }catch(error){
     if(feedback)feedback.textContent=error.message||"تبدیل امتیاز انجام نشد.";
     if(button)button.disabled=false;
