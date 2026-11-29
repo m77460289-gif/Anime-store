@@ -124,6 +124,24 @@ async function saveProduct(e){
   console.error("Save product:",error);
  }finally{if(button)button.disabled=false}
 }
+let checkoutShippingMethods=[];
+async function loadCheckoutShippingMethods(){
+ const host=$("#checkoutShippingMethods"),price=$("#checkoutShippingPrice");if(!host)return;
+ host.innerHTML='<p class="muted">در حال دریافت روش‌های ارسال...</p>';
+ try{
+  const {data,error}=await window.nigaSupabase.from("shipping_methods").select("id,name,price,description").eq("is_active",true).order("sort_order").order("name");
+  if(error)throw error;checkoutShippingMethods=data||[];
+  if(!checkoutShippingMethods.length){host.innerHTML='<p class="form-feedback">فعلاً روش ارسالی فعال نیست؛ برای ثبت سفارش با فروشگاه تماس بگیر.</p>';price.textContent="—";return;}
+  host.innerHTML=checkoutShippingMethods.map(method=>'<label class="shipping-method-option"><input type="radio" name="shippingMethod" value="'+esc(method.id)+'"><span><b>'+esc(method.name)+'</b><small>'+esc(method.description||"ارسال به نشانی ثبت‌شده")+'</small></span><strong>'+money(method.price)+'</strong></label>').join("");
+  host.querySelectorAll('input[name="shippingMethod"]').forEach(input=>input.addEventListener("change",updateCheckoutShippingPrice));
+  price.textContent="انتخاب نشده";
+ }catch(error){checkoutShippingMethods=[];host.innerHTML='<p class="form-feedback">دریافت روش‌های ارسال ناموفق بود: '+esc(error.message||"خطای سرور")+'</p>';price.textContent="—";}
+}
+function updateCheckoutShippingPrice(){
+ const selected=$("#checkoutShippingMethods input[name='shippingMethod']:checked");
+ const method=checkoutShippingMethods.find(item=>item.id===selected?.value);
+ $("#checkoutShippingPrice").textContent=method?money(method.price):"انتخاب نشده";
+}
 async function checkout(e){
  e.preventDefault();
  const form=e.currentTarget;
@@ -134,6 +152,7 @@ async function checkout(e){
  if(items.some(p=>!p.priceToman)){feedback.textContent="قیمت یکی از محصولات مشخص نشده است.";return}
  const f=new FormData(form),customerName=String(f.get("fullName")||"").trim(),phone=String(f.get("phone")||"").trim(),address=String(f.get("address")||"").trim(),note=String(f.get("note")||"").trim();
  if(customerName.length<2||address.length<8||phone.replace(/[^0-9۰-۹]/g,"").length<8){feedback.textContent="نام، شماره تماس و نشانی معتبر وارد کن.";return}
+ if(!f.get("shippingMethod")){feedback.textContent="روش ارسال را انتخاب کن.";return;}
  const client=window.nigaSupabase;
  if(!client){feedback.textContent="اتصال به پایگاه داده برقرار نیست.";return}
  const submit=form.querySelector('button[type="submit"]');
@@ -147,7 +166,8 @@ async function checkout(e){
    p_customer_phone:phone,
    p_shipping_address:{address},
    p_notes:note||null,
-   p_coupon_code:applied?.code||null
+   p_coupon_code:applied?.code||null,
+   p_shipping_method_id:String(f.get("shippingMethod")||"")||null
   });
   if(error)throw error;
   const created=Array.isArray(data)?data[0]:data;
@@ -243,7 +263,7 @@ document.addEventListener("change",async e=>{
 $("#mobileMenu").addEventListener("click",()=>$("#mainNav").classList.toggle("open"));$$("#mainNav a").forEach(a=>a.addEventListener("click",()=>$("#mainNav").classList.remove("open")));
 $("#cartOpen").addEventListener("click",()=>{$("#cartOverlay").classList.add("show");$("#cartOverlay").setAttribute("aria-hidden","false")});function closeCart(){$("#cartOverlay").classList.remove("show");$("#cartOverlay").setAttribute("aria-hidden","true")}$("#cartClose").addEventListener("click",closeCart);$("#cartOverlay").addEventListener("click",e=>{if(e.target.id==="cartOverlay")closeCart()});
 $("#accountOpen").addEventListener("click",openAccount);$("#footerAccount").addEventListener("click",openAccount);$("#footerOrders").addEventListener("click",openAccount);$("#switchAuth").addEventListener("click",()=>setMode(authMode==="login"?"register":"login"));$("#authForm").addEventListener("submit",submitAuth);$("#contactForm").addEventListener("submit",contact);$("#checkoutForm").addEventListener("submit",checkout);$("#productAdminForm").addEventListener("submit",saveProduct);
-$("#checkoutOpen").addEventListener("click",()=>{closeCart();if(!current){toast("برای ثبت سفارش ابتدا وارد حساب شو.");openAccount();return}if(!cart.length){toast("سبد خرید خالی است.");return}$("#checkoutModal").showModal()});
+$("#checkoutOpen").addEventListener("click",()=>{closeCart();if(!current){toast("برای ثبت سفارش ابتدا وارد حساب شو.");openAccount();return}if(!cart.length){toast("سبد خرید خالی است.");return}$("#checkoutModal").showModal();loadCheckoutShippingMethods()});
 $("#logoutButton").addEventListener("click",async()=>{if(window.nigaSupabase)await window.nigaSupabase.auth.signOut();current=null;authResolved=true;persist();if(isAdminPage){if(window.parent!==window)window.parent.location.replace("index.html");else location.replace("index.html");return}syncAccount();toast("از حساب خارج شدی.")});
 $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").addEventListener("change",renderProducts);$("#categoryFilters").addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;category=b.dataset.category;$$(".filter-chip").forEach(x=>x.classList.toggle("active",x===b));renderProducts()});
 async function loadOrdersFromSupabase(){
