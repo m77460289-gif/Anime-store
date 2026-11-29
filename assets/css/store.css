@@ -1410,3 +1410,114 @@ button:disabled{opacity:.58}
  .top-actions{gap:7px}
  .top-actions a[href="../index.html?store=1"],.top-actions #logout{min-height:38px;padding:8px 11px;font-size:10px;white-space:nowrap}
 }
+
+
+/* NIGA CUSTOMER LIST — clear typography and readable customer data */
+.admin-view[data-admin-view="customers"] .admin-list-card{
+  width:100%!important;
+  min-width:0!important;
+  background:#fff!important;
+  color:#29243a!important;
+  border:1px solid #ded8eb!important;
+  box-shadow:0 8px 24px rgba(48,36,66,.07)!important;
+}
+.admin-view[data-admin-view="customers"] .admin-list-card h3{
+  color:#29243a!important;
+  font-size:18px!important;
+  font-weight:900!important;
+  line-height:1.9!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers{
+  width:100%!important;
+  min-width:0!important;
+  color:#302b40!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table-wrap{
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:auto!important;
+  border:1px solid #e3dced!important;
+  border-radius:13px!important;
+  background:#fff!important;
+  box-shadow:0 4px 16px rgba(48,36,66,.045)!important;
+  scrollbar-color:#b9a8d8 #f3eff8;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table{
+  width:100%!important;
+  min-width:700px!important;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+  table-layout:auto!important;
+  white-space:normal!important;
+  background:#fff!important;
+  color:#302b40!important;
+  font:650 13px/1.9 Vazirmatn,Tahoma,sans-serif!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table th{
+  padding:15px 14px!important;
+  background:#f0ebfa!important;
+  color:#40345e!important;
+  -webkit-text-fill-color:#40345e!important;
+  border-bottom:2px solid #d8cdec!important;
+  font-size:12px!important;
+  font-weight:900!important;
+  white-space:nowrap!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table td{
+  padding:15px 14px!important;
+  background:#fff!important;
+  color:#302b40!important;
+  -webkit-text-fill-color:#302b40!important;
+  border-bottom:1px solid #e8e2f0!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  line-height:2!important;
+  vertical-align:middle!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table tbody tr:nth-child(even) td{
+  background:#fbfaff!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table tbody tr:last-child td{
+  border-bottom:0!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table td:nth-child(1){
+  min-width:145px!important;
+  color:#29243a!important;
+  font-weight:900!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table td:nth-child(2){
+  min-width:120px!important;
+  direction:ltr!important;
+  text-align:right!important;
+  white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table td:nth-child(3){
+  min-width:245px!important;
+  max-width:290px!important;
+  direction:ltr!important;
+  text-align:left!important;
+  color:#584575!important;
+  -webkit-text-fill-color:#584575!important;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace!important;
+  font-size:11px!important;
+  font-weight:750!important;
+  letter-spacing:.01em!important;
+  overflow-wrap:anywhere!important;
+  word-break:break-all!important;
+}
+.admin-view[data-admin-view="customers"] #adminUsers .admin-table td:nth-child(4){
+  min-width:115px!important;
+  text-align:center!important;
+  color:#176545!important;
+  -webkit-text-fill-color:#176545!important;
+  font-size:14px!important;
+  font-weight:900!important;
+  font-variant-numeric:tabular-nums!important;
+}
+@media(max-width:700px){
+  .admin-view[data-admin-view="customers"] .admin-list-card{padding:14px!important}
+  .admin-view[data-admin-view="customers"] #adminUsers .admin-table{min-width:680px!important;font-size:12px!important}
+  .admin-view[data-admin-view="customers"] #adminUsers .admin-table th,
+  .admin-view[data-admin-view="customers"] #adminUsers .admin-table td{padding:13px 11px!important}
+}
