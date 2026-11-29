@@ -41,6 +41,7 @@
       <nav class="admin-tabs" aria-label="بخش‌های پنل مدیریت">
         <button type="button" class="admin-tab active" data-admin-tab="overview">نمای کلی</button>
         <button type="button" class="admin-tab" data-admin-tab="products">مدیریت محصولات</button>
+        <button type="button" class="admin-tab" data-admin-tab="inventory">مدیریت انبار</button>
         <button type="button" class="admin-tab" data-admin-tab="categories">مدیریت دسته‌بندی‌ها</button>
         <button type="button" class="admin-tab" data-admin-tab="orders">مدیریت سفارش‌ها</button>
         <button type="button" class="admin-tab" data-admin-tab="returns">مرجوعی و تعویض</button>
@@ -96,6 +97,23 @@
           <h3>فهرست مشتریان</h3>
           <div id="adminUsers"></div>
         </div>
+      </section>
+      <section class="admin-view" data-admin-view="inventory">
+        <div class="admin-card inventory-summary-card"><h3>وضعیت موجودی انبار</h3><div id="inventorySummary" class="inventory-summary"></div></div>
+        <div class="admin-card inventory-movement-card"><h3>ثبت گردش کالا</h3>
+          <p class="muted">ورود، خروج یا اصلاح موجودی را ثبت کن. هر عملیات در تاریخچه انبار ذخیره می‌شود.</p>
+          <form id="inventoryMovementForm" class="inventory-movement-form">
+            <label>کالا یا تنوع<select id="inventoryItemSelect" name="item" required><option value="">در حال بارگذاری فهرست...</option></select></label>
+            <label>نوع عملیات<select name="movementType" id="inventoryMovementType" required><option value="inbound">ورود به انبار</option><option value="outbound">خروج از انبار</option><option value="adjustment">اصلاح / شمارش موجودی</option></select></label>
+            <label><span id="inventoryQuantityLabel">تعداد ورودی</span><input name="quantity" type="number" min="0" max="1000000" step="1" required value="1"><small id="inventoryQuantityHint">تعداد کالای واردشده را وارد کن.</small></label>
+            <label>دلیل عملیات<select name="reason" required><option value="خرید از تأمین‌کننده">خرید از تأمین‌کننده</option><option value="برگشت کالا به انبار">برگشت کالا به انبار</option><option value="کالای آسیب‌دیده">کالای آسیب‌دیده</option><option value="اصلاح شمارش انبار">اصلاح شمارش انبار</option><option value="مصرف داخلی">مصرف داخلی</option><option value="سایر موارد">سایر موارد</option></select></label>
+            <label class="inventory-note-field">توضیحات<input name="note" maxlength="1000" placeholder="شماره فاکتور خرید یا توضیح تکمیلی"></label>
+            <button class="button button-primary" type="submit">ثبت گردش انبار</button><p id="inventoryMovementFeedback" class="form-feedback" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="admin-card inventory-alert-card"><h3>هشدار کمبود موجودی</h3><p class="muted">مواردی که موجودی آن‌ها به حد هشدار یا پایین‌تر رسیده است.</p><div id="inventoryLowStock"></div></div>
+        <div class="admin-card admin-list-card"><h3>موجودی محصولات و تنوع‌ها</h3><div id="inventoryStockList"></div></div>
+        <div class="admin-card admin-list-card"><h3>تاریخچه ورود، خروج و تغییر موجودی</h3><div id="inventoryMovementHistory"></div></div>
       </section>
       <section class="admin-view" data-admin-view="categories">
         <div class="admin-card admin-category-card">
@@ -178,6 +196,7 @@
   }
 
   let latestProducts = [];
+  let inventoryItems = [];
 
   function renderProducts(products) {
     const list = $("#adminProductList");
@@ -367,6 +386,52 @@ function renderReports(products, orders, users) {
     target.innerHTML=cards.length?cards.join(""):'<p class="muted">هنوز درخواست مرجوعی یا تعویضی ثبت نشده است.</p>';
   }
 
+  function renderInventory(productRows,variantRows,movementRows) {
+    const variantProducts=new Set((variantRows||[]).filter(item=>item.is_active).map(item=>String(item.product_id)));
+    const baseItems=(productRows||[]).filter(item=>!variantProducts.has(String(item.id))).map(item=>({
+      itemType:"product",id:item.id,name:item.name,options:{},stock:item.stock,
+      threshold:Number(item.low_stock_threshold??5),active:item.is_active!==false
+    }));
+    const variantItems=(variantRows||[]).map(item=>({
+      itemType:"variant",id:item.id,productId:item.product_id,
+      name:item.products?.name||"محصول حذف‌شده",sku:item.sku,options:item.options||{},
+      stock:Number(item.stock)||0,threshold:Number(item.low_stock_threshold??5),active:item.is_active!==false
+    }));
+    inventoryItems=[...baseItems,...variantItems];
+    const formatOptions=options=>Object.entries(options||{}).map(([key,value])=>({color:"رنگ",size:"سایز",model:"مدل"}[key]||key)+": "+value).join(" · ");
+    const stockText=item=>item.stock===null?"نامحدود":number(item.stock);
+    const low=inventoryItems.filter(item=>item.stock!==null&&item.stock<=item.threshold);
+    const total=inventoryItems.reduce((sum,item)=>sum+(item.stock===null?0:Number(item.stock)||0),0);
+    const summary=$("#inventorySummary");
+    if(summary)summary.innerHTML=[
+      ["اقلام تحت کنترل",number(inventoryItems.filter(item=>item.stock!==null).length)],
+      ["جمع موجودی قابل‌شمارش",number(total)],
+      ["نیازمند شارژ",number(low.length)]
+    ].map(([label,value])=>'<article><small>'+label+'</small><b>'+value+'</b></article>').join("");
+    const select=$("#inventoryItemSelect");
+    if(select){
+      const previous=select.value;
+      select.innerHTML='<option value="">انتخاب کالا یا تنوع</option>'+inventoryItems.map(item=>{
+        const details=item.itemType==="variant"?formatOptions(item.options):"محصول اصلی";
+        return '<option value="'+item.itemType+':'+esc(item.id)+'">'+esc(item.name)+(details?' — '+esc(details):"")+' · موجودی: '+esc(stockText(item))+'</option>';
+      }).join("");
+      if(inventoryItems.some(item=>item.itemType+":"+item.id===previous))select.value=previous;
+    }
+    const lowHost=$("#inventoryLowStock");
+    if(lowHost)lowHost.innerHTML=low.length?'<div class="inventory-low-list">'+low.map(item=>'<div><span><b>'+esc(item.name)+'</b><small>'+(item.itemType==="variant"?esc(formatOptions(item.options)):"محصول اصلی")+'</small></span><strong>'+number(item.stock)+' / حد هشدار '+number(item.threshold)+'</strong></div>').join("")+'</div>':'<p class="muted">در حال حاضر کالایی به حد هشدار نرسیده است.</p>';
+    const stockHost=$("#inventoryStockList");
+    if(stockHost)stockHost.innerHTML=inventoryItems.length?'<div class="admin-table-wrap"><table class="admin-table inventory-table"><thead><tr><th>کالا</th><th>نوع</th><th>موجودی</th><th>حد هشدار</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'+inventoryItems.map(item=>{
+      const isLow=item.stock!==null&&item.stock<=item.threshold;
+      return '<tr><td><b>'+esc(item.name)+'</b><small class="inventory-variant-label">'+(item.itemType==="variant"?esc(formatOptions(item.options)):"محصول اصلی")+'</small></td><td>'+(item.itemType==="variant"?"تنوع":"محصول")+'</td><td><strong>'+esc(stockText(item))+'</strong></td><td><input class="inventory-threshold-input" type="number" min="0" max="1000000" step="1" value="'+number(item.threshold).replace(/[^0-9]/g,"")+'" data-stock-threshold-input="'+item.itemType+':'+esc(item.id)+'" aria-label="حد هشدار '+esc(item.name)+'"></td><td><span class="admin-status '+(isLow?"inactive":item.active?"active":"inactive")+'">'+(item.stock===null?"نامحدود":isLow?"کمبود موجودی":item.active?"موجود":"غیرفعال")+'</span></td><td><button type="button" data-save-stock-threshold="'+item.itemType+':'+esc(item.id)+'">ذخیره حد هشدار</button></td></tr>';
+    }).join("")+'</tbody></table></div>':'<p class="muted">موردی برای مدیریت موجودی وجود ندارد.</p>';
+    const historyHost=$("#inventoryMovementHistory");
+    const movementLabels={opening:"موجودی اولیه",sale:"فروش آنلاین",inbound:"ورود به انبار",outbound:"خروج از انبار",adjustment:"اصلاح موجودی",return:"مرجوعی",exchange:"تعویض"};
+    if(historyHost)historyHost.innerHTML=(movementRows||[]).length?'<div class="admin-table-wrap"><table class="admin-table inventory-history-table"><thead><tr><th>زمان</th><th>کالا</th><th>نوع گردش</th><th>تغییر</th><th>موجودی قبل / بعد</th><th>دلیل</th><th>توضیحات</th></tr></thead><tbody>'+movementRows.map(row=>{
+      const variant=formatOptions(row.variant_options),delta=Number(row.quantity_delta)||0;
+      return '<tr><td>'+esc(new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short"}).format(new Date(row.created_at)))+'</td><td><b>'+esc(row.item_name)+'</b><small class="inventory-variant-label">'+(variant?esc(variant):row.item_type==="product"?"محصول اصلی":"تنوع")+'</small></td><td>'+esc(movementLabels[row.movement_type]||row.movement_type)+'</td><td class="'+(delta>0?"inventory-positive":delta<0?"inventory-negative":"")+'">'+(delta>0?"+":"")+number(delta)+'</td><td>'+number(row.stock_before)+' ← '+number(row.stock_after)+'</td><td>'+esc(row.reason)+'</td><td>'+esc(row.note||"—")+'</td></tr>';
+    }).join("")+'</tbody></table></div>':'<p class="muted">هنوز گردش موجودی ثبت نشده است.</p>';
+  }
+
   function renderRecentOrders(orders) {
     const target = $("#adminRecentOrders");
     const recent = orders.slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 5);
@@ -385,17 +450,20 @@ function renderReports(products, orders, users) {
     const sequence = ++renderSequence;
     const products = read("niga-demo-products", []);
     const orders = read("niga-demo-orders", []);
-    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [], returnRows = [];
+    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [], returnRows = [], inventoryProductRows = [], inventoryVariantRows = [], inventoryMovementRows = [];
     const client = window.nigaSupabase;
     if (client) {
       try {
-        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult,returnResult] = await Promise.all([
+        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult,returnResult,inventoryProductsResult,inventoryVariantsResult,inventoryMovementsResult] = await Promise.all([
           client.from("profiles").select("id,full_name,phone,role,created_at").order("created_at",{ascending:false}),
           client.from("support_messages").select("id,user_id,customer_name,customer_email,subject,message,status,created_at").order("created_at",{ascending:false}),
           client.from("reviews").select("id,product_id,user_id,rating,comment,is_approved,created_at").order("created_at",{ascending:false}),
           client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true}),
           client.from("shipping_methods").select("id,name,price,description,tracking_url_template,is_active,sort_order").order("sort_order").order("name"),
-          client.from("return_requests").select("id,order_id,order_item_id,user_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at,orders(order_number,customer_name,customer_phone),order_items(product_name,variant_options,unit_price)").order("created_at",{ascending:false})
+          client.from("return_requests").select("id,order_id,order_item_id,user_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at,orders(order_number,customer_name,customer_phone),order_items(product_name,variant_options,unit_price)").order("created_at",{ascending:false}),
+          client.from("products").select("id,name,stock,is_active,low_stock_threshold").order("name",{ascending:true}),
+          client.from("product_variants").select("id,product_id,sku,options,stock,is_active,low_stock_threshold,products(name)").order("created_at",{ascending:false}),
+          client.from("inventory_movements").select("id,item_type,item_name,variant_options,movement_type,quantity_delta,stock_before,stock_after,reason,note,order_id,created_at").order("created_at",{ascending:false}).limit(50)
         ]);
         if (profileResult.error) throw profileResult.error;
         if (messageResult.error) throw messageResult.error;
@@ -403,9 +471,15 @@ function renderReports(products, orders, users) {
         if (categoryResult.error) throw categoryResult.error;
         if (shippingResult.error) throw shippingResult.error;
         if (returnResult.error) throw returnResult.error;
+        if (inventoryProductsResult.error) throw inventoryProductsResult.error;
+        if (inventoryVariantsResult.error) throw inventoryVariantsResult.error;
+        if (inventoryMovementsResult.error) throw inventoryMovementsResult.error;
         categoryRows = categoryResult.data || [];
         shippingRows = shippingResult.data || [];
         returnRows = returnResult.data || [];
+        inventoryProductRows = inventoryProductsResult.data || [];
+        inventoryVariantRows = inventoryVariantsResult.data || [];
+        inventoryMovementRows = inventoryMovementsResult.data || [];
         users = (profileResult.data||[]).map(u=>({id:u.id,name:u.full_name||"مشتری",email:u.id,phone:u.phone,role:u.role==="admin"?"ADMIN":"CUSTOMER"}));
         messages = (messageResult.data||[]).map(m=>({id:m.id,name:m.customer_name,email:m.customer_email,subject:m.subject,message:m.message,createdAt:m.created_at,status:m.status}));
         reviews = (reviewResult.data||[]).map(r=>({id:r.id,productId:r.product_id,userEmail:r.user_id,name:"مشتری · "+String(r.user_id).slice(0,8),rating:r.rating,comment:r.comment,approved:r.is_approved,createdAt:new Date(r.created_at).getTime()}));
@@ -427,7 +501,30 @@ function renderReports(products, orders, users) {
     renderReports(products, orders, users);
     renderShippingMethods(shippingRows);
     await renderReturnRequests(returnRows);
+    renderInventory(inventoryProductRows,inventoryVariantRows,inventoryMovementRows);
   }
+
+  shell.addEventListener("submit",async event=>{
+    if(event.target.id!=="inventoryMovementForm")return;
+    event.preventDefault();
+    if(!isAdmin())return;
+    const form=event.target,feedback=$("#inventoryMovementFeedback"),button=form.querySelector('button[type="submit"]');
+    const data=new FormData(form),selection=String(data.get("item")||"").split(":"),movementType=String(data.get("movementType")||""),quantity=Number(data.get("quantity")),reason=String(data.get("reason")||"").trim(),note=String(data.get("note")||"").trim();
+    if(selection.length!==2||!["product","variant"].includes(selection[0])||!selection[1]){feedback.textContent="ابتدا کالا را انتخاب کن.";return;}
+    if(!Number.isInteger(quantity)||quantity<0||quantity>1000000||(movementType!=="adjustment"&&quantity<1)){feedback.textContent="تعداد واردشده معتبر نیست.";return;}
+    if(reason.length<3||note.length>1000){feedback.textContent="دلیل یا توضیحات معتبر نیست.";return;}
+    button.disabled=true;feedback.textContent="در حال ثبت گردش موجودی...";
+    try{
+      const {data:result,error}=await window.nigaSupabase.rpc("adjust_inventory",{p_item_type:selection[0],p_item_id:selection[1],p_movement_type:movementType,p_quantity:quantity,p_reason:reason,p_note:note||null});
+      if(error)throw error;
+      const row=Array.isArray(result)?result[0]:result;
+      if(!row)throw new Error("پاسخ ثبت موجودی از پایگاه داده دریافت نشد.");
+      feedback.textContent="موجودی با موفقیت ثبت شد: "+number(row.stock_before)+" ← "+number(row.stock_after);
+      form.elements.note.value="";
+      await render();
+    }catch(error){feedback.textContent=error.message||"ثبت گردش موجودی ناموفق بود.";}
+    finally{button.disabled=false;}
+  });
 
   shell.addEventListener("submit",async event=>{
  if(event.target.id!=="shippingMethodForm")return;event.preventDefault();if(!isAdmin())return;
@@ -504,6 +601,19 @@ shell.addEventListener("input", event => {
     if(shippingToggle&&isAdmin()){const {error}=await window.nigaSupabase.from("shipping_methods").update({is_active:shippingToggle.dataset.active!=="true"}).eq("id",shippingToggle.dataset.shippingToggle);if(error)alert(error.message);await render();return;}
     const shippingDelete=event.target.closest("[data-shipping-delete]");
     if(shippingDelete&&isAdmin()){if(!confirm("این روش ارسال حذف شود؟ سفارش‌های قبلی اطلاعات روش انتخاب‌شده را حفظ می‌کنند."))return;const {error}=await window.nigaSupabase.from("shipping_methods").delete().eq("id",shippingDelete.dataset.shippingDelete);if(error)alert("حذف نشد: "+error.message);await render();return;}
+    const saveThreshold=event.target.closest("[data-save-stock-threshold]");
+    if(saveThreshold&&isAdmin()){
+      const key=saveThreshold.dataset.saveStockThreshold,parts=key.split(":"),input=shell.querySelector('[data-stock-threshold-input="'+key+'"]'),threshold=Number(input?.value);
+      if(parts.length!==2||!["product","variant"].includes(parts[0])||!Number.isInteger(threshold)||threshold<0||threshold>1000000){alert("حد هشدار باید عدد صحیح بین صفر تا یک میلیون باشد.");return;}
+      saveThreshold.disabled=true;
+      try{
+        const table=parts[0]==="product"?"products":"product_variants";
+        const {data,error}=await window.nigaSupabase.from(table).update({low_stock_threshold:threshold}).eq("id",parts[1]).select("id").single();
+        if(error)throw error;if(!data)throw new Error("کالا پیدا نشد یا اجازه ویرایش وجود ندارد.");
+        await render();
+      }catch(error){alert("ذخیره حد هشدار انجام نشد: "+(error.message||"خطای سرور"));saveThreshold.disabled=false;}
+      return;
+    }
     const saveReturn=event.target.closest("[data-return-save]");
     if(saveReturn&&isAdmin()){
       const card=saveReturn.closest("[data-return-card]"),status=card?.querySelector("[data-return-status]")?.value,note=String(card?.querySelector("[data-return-note]")?.value||"").trim();
@@ -535,8 +645,14 @@ shell.addEventListener("input", event => {
     }
   });
 
-  shell.addEventListener("change", event => {
-    if (event.target.id === "adminReportRange") render();
+  shell.addEventListener("change",event=>{
+    if(event.target.id==="inventoryMovementType"){
+      const type=event.target.value,label=$("#inventoryQuantityLabel"),hint=$("#inventoryQuantityHint"),input=$("#inventoryMovementForm")?.elements.quantity;
+      if(type==="adjustment"){if(label)label.textContent="موجودی واقعی پس از شمارش";if(hint)hint.textContent="تعداد نهایی موجود در انبار را وارد کن، نه اختلاف آن را.";if(input)input.min="0";}
+      else if(type==="outbound"){if(label)label.textContent="تعداد خروجی";if(hint)hint.textContent="تعداد کالایی را که از انبار خارج می‌شود وارد کن.";if(input)input.min="1";}
+      else{if(label)label.textContent="تعداد ورودی";if(hint)hint.textContent="تعداد کالای واردشده به انبار را وارد کن.";if(input)input.min="1";}
+    }
+    if(event.target.id==="adminReportRange")render();
   });
 
   document.addEventListener("submit", async event => {
