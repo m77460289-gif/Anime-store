@@ -62,10 +62,19 @@ renderFavorites();
 function cartProducts(){return cart.map(x=>{const p=products.find(y=>String(y.id)===String(x.id)&&y.active!==false);return p?{...p,qty:Math.max(1,Number(x.qty)||1)}:null}).filter(Boolean)}
 function renderCart(){const list=cartProducts(),qty=list.reduce((n,p)=>n+p.qty,0),total=list.reduce((n,p)=>n+p.qty*p.priceToman,0);$("#cartCount").textContent=new Intl.NumberFormat("fa-IR").format(qty);$("#cartTotal").textContent=money(total);$("#cartItems").innerHTML=list.length?list.map(p=>'<div class="cart-line"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback="'+esc(productImageFallback(p))+'" src="'+esc(p.imageUrl)+'" alt="" onerror="this.onerror=null;this.src=this.dataset.fallback"><div><b>'+esc(p.name)+'</b><small>'+money(p.priceToman)+'</small><div class="qty-controls"><button data-qty="'+p.id+'" data-delta="-1">−</button><span>'+new Intl.NumberFormat("fa-IR").format(p.qty)+'</span><button data-qty="'+p.id+'" data-delta="1">+</button></div></div><button class="remove-item" data-remove="'+p.id+'">حذف</button></div>').join(""):'<p class="muted">سبد خریدت هنوز خالیه. از محصولات نیگا چیزی انتخاب کن.</p>';guardSlowImages($("#cartItems"));write(KEYS.cart,cart)}
 function add(id){const p=products.find(x=>String(x.id)===String(id));if(!p)return;if(!p.priceToman){toast("قیمت این محصول هنوز ثبت نشده است.");return}if(p.stock!=null&&p.stock<=0){toast("این محصول فعلاً موجود نیست.");return}const item=cart.find(x=>x.id===p.id);if(item)item.qty++;else cart.push({id:p.id,qty:1});renderCart();toast("به سبد خرید اضافه شد.")}
-function statusLabel(s){return ({PENDING:"در انتظار تأیید",PROCESSING:"در حال آماده‌سازی",SHIPPED:"ارسال شده",COMPLETED:"تکمیل شده",CANCELLED:"لغو شده"})[s]||s}
+function statusLabel(s){return ({PENDING:"در انتظار تأیید",PROCESSING:"در حال آماده‌سازی",SHIPPED:"ارسال شده",COMPLETED:"تحویل شده",CANCELLED:"لغو شده"})[s]||s}
+function historyStatusLabel(status){return ({pending:"در انتظار تأیید",confirmed:"تأیید سفارش",processing:"در حال آماده‌سازی",shipped:"تحویل به شرکت حمل‌ونقل",delivered:"تحویل شده",cancelled:"لغو شده"})[status]||status}
+function orderDate(value){if(!value)return "تاریخ نامشخص";const date=new Date(value);return Number.isNaN(date.getTime())?"تاریخ نامشخص":new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(date)}
 function renderMyOrders(){
  const list=orders.filter(o=>o.userEmail===current?.email).sort((a,b)=>b.id-a.id);
- $("#myOrders").innerHTML=list.length?list.map(o=>'<div class="order-card"><b>سفارش #'+esc(o.id)+'</b><small>'+esc(statusLabel(o.status))+' · '+money(o.totalToman)+'</small>'+(o.shippingCarrier||o.trackingNumber?'<div class="order-tracking"><strong>اطلاعات مرسوله</strong><span>شرکت حمل: '+esc(o.shippingCarrier||"ثبت نشده")+'</span><span>کد رهگیری: '+esc(o.trackingNumber||"ثبت نشده")+'</span>'+(o.trackingUrl?'<a href="'+esc(o.trackingUrl)+'" target="_blank" rel="noopener noreferrer">پیگیری مرسوله</a>':"")+'</div>':"")+'</div>').join(""):'<p class="muted">هنوز سفارشی ثبت نکرده‌ای.</p>';
+ $("#myOrders").innerHTML=list.length?list.map(o=>{
+  const items=Array.isArray(o.items)?o.items:[];
+  const history=Array.isArray(o.history)&&o.history.length?o.history:[{status:String(o.status||"PENDING").toLowerCase(),note:"وضعیت فعلی سفارش",createdAt:o.createdAt}];
+  const historyHtml=history.map((entry,index)=>'<li class="order-timeline-item '+(index===history.length-1?"is-latest":"")+'"><span class="order-timeline-dot"></span><div><b>'+esc(historyStatusLabel(entry.status))+'</b><small>'+esc(entry.note||"")+'</small><time>'+esc(orderDate(entry.createdAt))+'</time></div></li>').join("");
+  const itemHtml=items.length?items.map(item=>'<li><span>'+esc(item.name||"محصول")+' × '+new Intl.NumberFormat("fa-IR").format(Number(item.quantity)||1)+'</span><b>'+money((Number(item.priceToman)||0)*(Number(item.quantity)||1))+'</b></li>').join(""):'<li>جزئیات اقلام ثبت نشده است.</li>';
+  const tracking=o.shippingCarrier||o.trackingNumber||o.trackingUrl?'<div class="order-tracking"><strong>اطلاعات مرسوله</strong><span>شرکت حمل: '+esc(o.shippingCarrier||o.shippingMethodName||"ثبت نشده")+'</span><span>کد رهگیری: '+esc(o.trackingNumber||"هنوز ثبت نشده")+'</span>'+(o.trackingUrl?'<a href="'+esc(o.trackingUrl)+'" target="_blank" rel="noopener noreferrer">پیگیری مرسوله در سایت شرکت حمل‌ونقل</a>':"")+'</div>':'<p class="order-tracking-pending">اطلاعات کد رهگیری پس از تحویل بسته به شرکت حمل‌ونقل در همین قسمت نمایش داده می‌شود.</p>';
+  return '<article class="order-card order-card-detailed"><header class="order-card-heading"><div><b>سفارش شماره '+esc(o.id)+'</b><small>ثبت شده در '+esc(orderDate(o.createdAt))+'</small></div><span class="order-status-pill">'+esc(statusLabel(o.status))+'</span></header><details class="order-details" open><summary>جزئیات سفارش</summary><ul class="order-item-list">'+itemHtml+'</ul><div class="order-price-breakdown"><span>جمع محصولات <b>'+money(o.subtotalToman)+'</b></span><span>تخفیف <b>− '+money(o.discountToman)+'</b></span><span>روش ارسال <b>'+esc(o.shippingMethodName||"ثبت نشده")+'</b></span><span>هزینه ارسال <b>'+money(o.shippingCostToman)+'</b></span><strong>مبلغ نهایی <b>'+money(o.totalToman)+'</b></strong></div><div class="order-delivery-address"><b>نشانی تحویل</b><p>'+esc(o.address||"ثبت نشده")+'</p></div></details><section class="order-timeline"><h4>مراحل سفارش</h4><ol>'+historyHtml+'</ol></section>'+tracking+'</article>';
+ }).join(""):'<p class="muted">هنوز سفارشی ثبت نکرده‌ای.</p>';
 }
 function renderAdminOrders(){
  const box=$("#adminOrders");if(!box)return;
@@ -269,7 +278,7 @@ $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").ad
 async function loadOrdersFromSupabase(){
  const client=window.nigaSupabase;
  if(!client||!current)return;
- const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total)").order("created_at",{ascending:false});
+ const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total),order_status_history(id,status,note,created_at)").order("created_at",{ascending:false});
  if(error)throw error;
  orders=(data||[]).map(row=>({
   id:Number(row.order_number),uuid:row.id,userEmail:row.user_id===current.id?current.email:row.user_id,
@@ -281,6 +290,7 @@ async function loadOrdersFromSupabase(){
   totalToman:Number(row.total)||0,
   status:({pending:"PENDING",confirmed:"PROCESSING",processing:"PROCESSING",shipped:"SHIPPED",delivered:"COMPLETED",cancelled:"CANCELLED"})[row.status]||"PENDING",
   createdAt:row.created_at,
+  history:(row.order_status_history||[]).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(entry=>({status:entry.status,note:entry.note||"",createdAt:entry.created_at})),
   items:(row.order_items||[]).map(item=>({productId:item.product_id,name:item.product_name,imageUrl:item.product_image,priceToman:Number(item.unit_price)||0,quantity:Number(item.quantity)||1}))
  }));
  write(KEYS.orders,orders);
