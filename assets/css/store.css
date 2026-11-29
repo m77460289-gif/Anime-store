@@ -1662,3 +1662,90 @@ button:disabled{opacity:.58}
 .admin-order-shipping-choice span{font-size:12px;font-weight:800;color:#6045a5}
 .admin-shipping-editor>strong{color:#554b68}
 @media(max-width:600px){.admin-order-shipping-choice>div{align-items:flex-start;flex-direction:column}}
+
+
+/* Shipping methods list — align with the admin category manager */
+.admin-view[data-admin-view="shipping"] #shippingMethodList{
+ display:grid!important;
+ gap:10px!important;
+ margin-top:4px!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-row{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) auto!important;
+ align-items:center!important;
+ gap:12px 16px!important;
+ width:100%!important;
+ min-width:0!important;
+ padding:15px 16px!important;
+ border:1px solid #e4dcef!important;
+ border-radius:13px!important;
+ background:#fff!important;
+ color:#302442!important;
+ box-shadow:0 3px 12px rgba(48,36,66,.035)!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-row>div:first-child{
+ display:grid!important;
+ gap:6px!important;
+ min-width:0!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-row>div:first-child>b{
+ color:#302442!important;
+ font:900 14px/1.7 Vazirmatn,Tahoma,sans-serif!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-row>div:first-child>small{
+ color:#756b86!important;
+ font:600 12px/1.9 Vazirmatn,Tahoma,sans-serif!important;
+ overflow-wrap:anywhere!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-state{
+ justify-self:end!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ padding:4px 11px!important;
+ border-radius:20px!important;
+ font:850 11px/1.7 Vazirmatn,Tahoma,sans-serif!important;
+ white-space:nowrap!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-state.active{
+ background:#e8f7ef!important;color:#18794e!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-state.inactive{
+ background:#f2edf5!important;color:#766b80!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-actions{
+ grid-column:1/-1!important;
+ display:flex!important;
+ align-items:center!important;
+ flex-wrap:wrap!important;
+ gap:8px!important;
+ padding-top:11px!important;
+ border-top:1px solid #eee9f4!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-actions button{
+ min-height:36px!important;
+ padding:6px 13px!important;
+ border:1px solid #cfc0e7!important;
+ border-radius:9px!important;
+ background:#f2edfa!important;
+ color:#52377f!important;
+ font:800 11px/1.5 Vazirmatn,Tahoma,sans-serif!important;
+ cursor:pointer!important;
+ transition:background .15s,border-color .15s,transform .15s!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-actions button:hover{
+ background:#e9e1f8!important;border-color:#b9a3df!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-actions button[data-shipping-delete]{
+ border-color:#efcaca!important;background:#fff0f0!important;color:#b52f38!important;
+}
+.admin-view[data-admin-view="shipping"] .shipping-method-actions button:focus-visible{
+ outline:3px solid #896bd044!important;outline-offset:2px!important;
+}
+@media(max-width:620px){
+ .admin-view[data-admin-view="shipping"] .shipping-method-row{
+  grid-template-columns:minmax(0,1fr) auto!important;padding:13px!important;
+ }
+ .admin-view[data-admin-view="shipping"] .shipping-method-actions{gap:7px!important}
+ .admin-view[data-admin-view="shipping"] .shipping-method-actions button{flex:1 1 auto!important}
+}
