@@ -1926,3 +1926,14 @@ button:disabled{opacity:.58}
 }
 
 .loyalty-customer-rewards{display:grid;gap:10px}.loyalty-customer-rewards h4{margin:0;color:#49366f}
+
+
+/* Customer tier identity and segmentation details */
+.loyalty-segment-card{display:grid;gap:10px;min-width:0}
+.loyalty-segment-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.loyalty-segment-card ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.loyalty-segment-card li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;padding:8px 0;border-top:1px solid #eee9f3}
+.loyalty-segment-card li b{overflow-wrap:anywhere;color:#3f3555;font-size:11px}
+.loyalty-segment-card li span{grid-column:1;color:#746b84;font-size:10px;direction:ltr;text-align:right}
+.loyalty-segment-card li code{grid-column:2;grid-row:1/3;align-self:center;color:#81768f;font-size:10px}
+.loyalty-segment-card>p{margin:0;color:#82788f;font-size:10px}
