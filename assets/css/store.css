@@ -1618,3 +1618,14 @@ button:disabled{opacity:.58}
     font-size:10px!important;
   }
 }
+
+/* Shipping and tracking details */
+.admin-shipping-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#ffffff06}
+.admin-shipping-editor>strong{grid-column:1/-1;font-size:12px}
+.admin-shipping-editor label{display:grid;gap:6px;color:var(--muted);font-size:10px}
+.admin-shipping-editor label:nth-of-type(3){grid-column:1/-1}
+.admin-shipping-editor input{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#171725;color:var(--text);font:inherit}
+.admin-shipping-editor button{grid-column:1/-1;justify-self:start;min-height:38px;padding:8px 14px}
+.order-tracking{display:grid;gap:5px;margin-top:10px;padding:10px;border-radius:10px;background:#ffffff0a;font-size:11px}
+.order-tracking a{color:#d8b5ff;text-decoration:underline}
+@media(max-width:600px){.admin-shipping-editor{grid-template-columns:1fr}.admin-shipping-editor label:nth-of-type(3){grid-column:auto}.admin-shipping-editor>strong,.admin-shipping-editor button{grid-column:auto}}
