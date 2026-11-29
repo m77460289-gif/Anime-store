@@ -61,6 +61,14 @@
         <div id="adminProductFormHost"></div>
         <div class="admin-card admin-list-card">
           <h3>فهرست محصولات</h3>
+          <div class="admin-product-search">
+            <label for="adminProductSearch">جست‌وجوی محصول</label>
+            <div class="admin-product-search-control">
+              <span aria-hidden="true">⌕</span>
+              <input id="adminProductSearch" type="search" autocomplete="off" placeholder="نام محصول، دسته‌بندی یا شناسه را بنویس..." aria-label="جست‌وجو در فهرست محصولات">
+              <small id="adminProductSearchCount" aria-live="polite"></small>
+            </div>
+          </div>
           <div id="adminProductList"></div>
         </div>
       </section>
@@ -153,11 +161,29 @@
       `در حال حاضر ${number(activeProducts.length)} محصول فعال، ${number(customers.length)} مشتری و ${number(messages.length)} پیام ثبت شده است.`;
   }
 
+  let latestProducts = [];
+
   function renderProducts(products) {
     const list = $("#adminProductList");
-    const rows = products.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    latestProducts = Array.isArray(products) ? products : [];
+    const normalizeSearch = value => String(value ?? "")
+      .toLocaleLowerCase("fa")
+      .replace(/[يى]/g, "ی")
+      .replace(/ك/g, "ک")
+      .replace(/\s+/g, " ")
+      .trim();
+    const allRows = latestProducts.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const query = normalizeSearch($("#adminProductSearch")?.value || "");
+    const rows = query ? allRows.filter(product => normalizeSearch([
+      product.name, product.category, product.slug, product.id, product.description,
+      product.active === false ? "غیرفعال" : "فعال"
+    ].join(" ")).includes(query)) : allRows;
+    const counter = $("#adminProductSearchCount");
+    if (counter) counter.textContent = query ? number(rows.length) + " از " + number(allRows.length) + " محصول" : number(allRows.length) + " محصول";
     if (!rows.length) {
-      list.innerHTML = '<p class="muted">هنوز محصولی ثبت نشده است.</p>';
+      list.innerHTML = query
+        ? '<p class="admin-product-search-empty">محصولی با این مشخصات پیدا نشد.</p>'
+        : '<p class="muted">هنوز محصولی ثبت نشده است.</p>';
       return;
     }
     list.innerHTML = `
@@ -357,6 +383,10 @@
     renderRecentOrders(orders);
     renderReports(products, orders, users);
   }
+
+  shell.addEventListener("input", event => {
+    if (event.target.id === "adminProductSearch") renderProducts(latestProducts);
+  });
 
   shell.addEventListener("click", event => {
     const tab = event.target.closest("[data-admin-tab]");
