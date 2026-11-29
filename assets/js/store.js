@@ -101,6 +101,56 @@ async function saveCustomerProfile(event){
   button.textContent=originalText;
  }finally{button.disabled=false}
 }
+async function loadLoyaltyAccount(reward = null){
+ const host=$("#loyaltyWallet");
+ if(!host)return;
+ if(!current||!window.nigaSupabase){host.innerHTML='<p class="muted">برای مشاهده امتیازها وارد حساب کاربری شو.</p>';return}
+ const userId=current.id;
+ if(!host.dataset.loyaltyBound){
+  host.dataset.loyaltyBound="true";
+  host.addEventListener("submit",async event=>{
+   const form=event.target.closest("#loyaltyRedeemForm");
+   if(!form)return;
+   event.preventDefault();
+   if(!current||!window.nigaSupabase)return;
+   const points=Number(new FormData(form).get("points"));
+   const feedback=$("#loyaltyRedeemFeedback",host);
+   const button=form.querySelector('button[type="submit"]');
+   if(!Number.isSafeInteger(points)||points<1){if(feedback)feedback.textContent="تعداد امتیاز باید عدد صحیح مثبت باشد.";return}
+   if(button)button.disabled=true;
+   if(feedback)feedback.textContent="در حال تبدیل امتیاز...";
+   try{
+    const result=await window.nigaSupabase.rpc("redeem_loyalty_points",{p_points:points});
+    if(result.error)throw result.error;
+    if(current&&current.id===userId)await loadLoyaltyAccount(result.data);
+   }catch(error){
+    if(feedback)feedback.textContent=error.message||"تبدیل امتیاز انجام نشد.";
+    if(button)button.disabled=false;
+   }
+  });
+ }
+ host.innerHTML='<p class="muted">در حال دریافت اطلاعات باشگاه مشتریان...</p>';
+ try{
+  const results=await Promise.all([
+   window.nigaSupabase.rpc("get_loyalty_summary"),
+   window.nigaSupabase.from("loyalty_transactions").select("id,points_delta,transaction_type,description,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(8)
+  ]);
+  if(results[0].error)throw results[0].error;
+  if(results[1].error)throw results[1].error;
+  if(!current||current.id!==userId)return;
+  const data=results[0].data||{},balance=Number(data.points_balance)||0;
+  const tiers={bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"};
+  const labels={earn:"امتیاز خرید",reversal:"برگشت امتیاز",redeem:"تبدیل به کد تخفیف",manual_adjustment:"اصلاح امتیاز"};
+  const history=(results[1].data||[]).map(item=>'<li><span><b>'+esc(labels[item.transaction_type]||item.description||"تغییر امتیاز")+'</b><small>'+esc(orderDate(item.created_at))+'</small></span><strong class="'+(Number(item.points_delta)>=0?"loyalty-positive":"loyalty-negative")+'">'+(Number(item.points_delta)>0?"+":"")+new Intl.NumberFormat("fa-IR").format(Number(item.points_delta))+'</strong></li>').join("");
+  const progress=Math.max(0,Math.min(100,Number(data.progress_percent)||0));
+  const rewardHtml=reward?'<div class="loyalty-reward-result"><span>کد تخفیف اختصاصی شما</span><b dir="ltr">'+esc(reward.code)+'</b><small>'+money(reward.discount_toman)+' تخفیف · اعتبار تا '+esc(orderDate(reward.expires_at))+'</small><p>این کد فقط برای همین حساب کاربری معتبر است و در مرحله ثبت سفارش وارد می‌شود.</p></div>':"";
+  const minPoints=Number(data.minimum_redeem_points)||100;
+  const redeemHtml=data.is_enabled?'<form id="loyaltyRedeemForm" class="loyalty-redeem-form"><label>تعداد امتیاز برای تبدیل<input name="points" type="number" min="'+minPoints+'" step="'+minPoints+'" max="'+Math.max(0,balance)+'" required placeholder="مثلاً ۱۰۰"></label><button class="button button-primary" type="submit" '+(balance<minPoints?"disabled":"")+'>تبدیل به کد تخفیف</button><small>هر امتیاز معادل '+money(data.reward_toman_per_point||100)+' است؛ حداقل تبدیل '+new Intl.NumberFormat("fa-IR").format(minPoints)+' امتیاز.</small><p id="loyaltyRedeemFeedback" class="form-feedback" aria-live="polite"></p></form>':'<p class="muted">باشگاه مشتریان موقتاً غیرفعال است؛ امتیازهای ثبت‌شده محفوظ هستند.</p>';
+  host.innerHTML='<section class="loyalty-wallet-card"><div class="loyalty-wallet-heading"><div><span>باشگاه مشتریان نیگا</span><h3>سطح '+esc(tiers[data.tier]||"برنزی")+'</h3></div><div class="loyalty-points"><b>'+new Intl.NumberFormat("fa-IR").format(balance)+'</b><small>امتیاز قابل استفاده</small></div></div><div class="loyalty-tier-progress"><div><span>پیشرفت سطح بعدی</span><b>'+Math.round(progress)+'٪</b></div><div class="loyalty-progress-track"><span style="width:'+progress+'%"></span></div><small>'+(data.next_tier?"برای سطح "+esc(tiers[data.next_tier])+"، مجموع خرید پرداخت‌شده و تحویل‌شده باید به "+money(data.next_threshold)+" برسد.":"بالاترین سطح باشگاه مشتریان را داری.")+'</small></div><div class="loyalty-wallet-stats"><div><small>مجموع خرید واجد شرایط</small><b>'+money(data.lifetime_spend)+'</b></div><div><small>کل امتیازهای کسب‌شده</small><b>'+new Intl.NumberFormat("fa-IR").format(Number(data.lifetime_earned)||0)+'</b></div></div></section>'+rewardHtml+'<section class="loyalty-redeem-card"><h4>تبدیل امتیاز به تخفیف</h4><p>به ازای هر '+money(data.toman_per_point||10000)+' خرید پرداخت‌شده و تحویل‌شده، یک امتیاز دریافت می‌کنی.</p>'+redeemHtml+'</section><section class="loyalty-history"><h4>گردش امتیازها</h4>'+(history?'<ul>'+history+'</ul>':'<p class="muted">هنوز تراکنشی در باشگاه مشتریان ثبت نشده است.</p>')+'</section>';
+ }catch(error){
+  if(current&&current.id===userId)host.innerHTML='<p class="form-feedback is-error">دریافت امتیازهای باشگاه مشتریان ناموفق بود: '+esc(error.message||"خطای ارتباط با سرور")+'</p>';
+ }
+}
 function renderMyOrders(){
  const list=orders.filter(o=>o.userEmail===current?.email).sort((a,b)=>b.id-a.id);
  $("#myOrders").innerHTML=list.length?list.map(o=>{
@@ -124,11 +174,11 @@ function renderAdminOrders(){
  box.innerHTML=orders.length?orders.slice().sort((a,b)=>b.id-a.id).map(o=>{
   const items=Array.isArray(o.items)?o.items:[];
   const itemHtml=items.length?items.map(item=>'<li><span>'+esc(item.name||"محصول")+(Object.keys(item.variantOptions||{}).length?' · '+esc(Object.entries(item.variantOptions).map(([k,v])=>({color:"رنگ",size:"سایز",model:"مدل"}[k]||k)+": "+v).join(" · ")):"")+' × '+new Intl.NumberFormat("fa-IR").format(Number(item.quantity)||1)+'</span><b>'+money((Number(item.priceToman)||0)*(Number(item.quantity)||1))+'</b></li>').join(""):'<li>جزئیات اقلام برای این سفارش ذخیره نشده است.</li>';
-  return '<article class="admin-order" data-order-shipping="'+esc(o.id)+'"><div class="admin-order-heading"><b>سفارش #'+esc(o.id)+' · '+esc(o.customerName||"بدون نام")+'</b><time>'+dateText(o.createdAt)+'</time></div><div class="admin-order-contact"><span>تلفن: '+esc(o.phone||"ثبت نشده")+'</span><span>ایمیل: '+esc(o.userEmail||"ثبت نشده")+'</span></div><div class="admin-order-items"><strong>اقلام سفارش</strong><ul>'+itemHtml+'</ul></div><div class="admin-order-total">مبلغ کل: <b>'+money(o.totalToman)+'</b></div><div class="order-card-actions"><button type="button" class="button button-ghost" data-invoice-id="'+esc(o.id)+'">چاپ فاکتور</button></div><div class="admin-order-address"><strong>نشانی تحویل</strong><p>'+esc(o.address||"ثبت نشده")+'</p></div>'+(o.note?'<div class="admin-order-note"><strong>توضیحات مشتری</strong><p>'+esc(o.note)+'</p></div>':"")+'<label class="admin-order-status">وضعیت سفارش<select data-order-status="'+esc(o.id)+'"><option value="PENDING" '+(o.status==="PENDING"?"selected":"")+'>در انتظار تأیید</option><option value="PROCESSING" '+(o.status==="PROCESSING"?"selected":"")+'>در حال آماده‌سازی</option><option value="SHIPPED" '+(o.status==="SHIPPED"?"selected":"")+'>ارسال شده</option><option value="COMPLETED" '+(o.status==="COMPLETED"?"selected":"")+'>تکمیل شده</option><option value="CANCELLED" '+(o.status==="CANCELLED"?"selected":"")+'>لغو شده</option></select></label><div class="admin-order-shipping-choice"><strong>روش ارسال انتخاب‌شده توسط مشتری</strong><div><b>'+esc(o.shippingMethodName||"در اطلاعات این سفارش ثبت نشده")+'</b><span>هزینه ارسال: '+money(o.shippingCostToman)+'</span></div></div><div class="admin-shipping-editor"><strong>ثبت اطلاعات مرسوله پس از تحویل به شرکت حمل‌ونقل</strong><label>شرکت حمل‌ونقل<input type="text" maxlength="80" data-shipping-carrier value="'+esc(o.shippingCarrier||o.shippingMethodName||"")+'" placeholder="نام شرکت حمل‌ونقل"></label><label>کد رهگیری<input type="text" maxlength="120" data-tracking-number value="'+esc(o.trackingNumber||"")+'" dir="ltr" placeholder="کد مرسوله"></label><label>لینک پیگیری مرسوله<input type="url" maxlength="1000" data-tracking-url value="'+esc(o.trackingUrl||"")+'" dir="ltr" placeholder="https://..."></label><button type="button" class="button button-primary" data-save-shipping="'+esc(o.id)+'">ذخیره اطلاعات ارسال</button></div></article>';
+  return '<article class="admin-order" data-order-shipping="'+esc(o.id)+'"><div class="admin-order-heading"><b>سفارش #'+esc(o.id)+' · '+esc(o.customerName||"بدون نام")+'</b><time>'+dateText(o.createdAt)+'</time></div><div class="admin-order-contact"><span>تلفن: '+esc(o.phone||"ثبت نشده")+'</span><span>ایمیل: '+esc(o.userEmail||"ثبت نشده")+'</span></div><div class="admin-order-items"><strong>اقلام سفارش</strong><ul>'+itemHtml+'</ul></div><div class="admin-order-total">مبلغ کل: <b>'+money(o.totalToman)+'</b></div><div class="order-card-actions"><button type="button" class="button button-ghost" data-invoice-id="'+esc(o.id)+'">چاپ فاکتور</button></div><div class="admin-order-address"><strong>نشانی تحویل</strong><p>'+esc(o.address||"ثبت نشده")+'</p></div>'+(o.note?'<div class="admin-order-note"><strong>توضیحات مشتری</strong><p>'+esc(o.note)+'</p></div>':"")+'<label class="admin-order-status">وضعیت سفارش<select data-order-status="'+esc(o.id)+'"><option value="PENDING" '+(o.status==="PENDING"?"selected":"")+'>در انتظار تأیید</option><option value="PROCESSING" '+(o.status==="PROCESSING"?"selected":"")+'>در حال آماده‌سازی</option><option value="SHIPPED" '+(o.status==="SHIPPED"?"selected":"")+'>ارسال شده</option><option value="COMPLETED" '+(o.status==="COMPLETED"?"selected":"")+'>تکمیل شده</option><option value="CANCELLED" '+(o.status==="CANCELLED"?"selected":"")+'>لغو شده</option></select></label><label class="admin-order-payment">وضعیت پرداخت<select data-order-payment="'+esc(o.id)+'"><option value="unpaid" '+(o.paymentStatus==="unpaid"?"selected":"")+'>پرداخت‌نشده</option><option value="paid" '+(o.paymentStatus==="paid"?"selected":"")+'>پرداخت‌شده</option><option value="refunded" '+(o.paymentStatus==="refunded"?"selected":"")+'>مستردشده</option></select></label><div class="admin-order-shipping-choice"><strong>روش ارسال انتخاب‌شده توسط مشتری</strong><div><b>'+esc(o.shippingMethodName||"در اطلاعات این سفارش ثبت نشده")+'</b><span>هزینه ارسال: '+money(o.shippingCostToman)+'</span></div></div><div class="admin-shipping-editor"><strong>ثبت اطلاعات مرسوله پس از تحویل به شرکت حمل‌ونقل</strong><label>شرکت حمل‌ونقل<input type="text" maxlength="80" data-shipping-carrier value="'+esc(o.shippingCarrier||o.shippingMethodName||"")+'" placeholder="نام شرکت حمل‌ونقل"></label><label>کد رهگیری<input type="text" maxlength="120" data-tracking-number value="'+esc(o.trackingNumber||"")+'" dir="ltr" placeholder="کد مرسوله"></label><label>لینک پیگیری مرسوله<input type="url" maxlength="1000" data-tracking-url value="'+esc(o.trackingUrl||"")+'" dir="ltr" placeholder="https://..."></label><button type="button" class="button button-primary" data-save-shipping="'+esc(o.id)+'">ذخیره اطلاعات ارسال</button></div></article>';
  }).join(""):'<p class="muted">هنوز سفارشی ثبت نشده است.</p>';
 }
 function showAdmin(){const isAdmin=current?.role==="ADMIN";const panel=$("#adminSection");if(panel)panel.hidden=!(isAdmin&&isAdminPage);const nav=$("#adminNav");if(nav)nav.hidden=true;if(isAdminPage&&!authResolved)return;if(isAdminPage&&!isAdmin){if(panel)panel.hidden=true;return}if(isAdmin)renderAdminOrders();renderProducts()}
-function syncAccount(){const yes=!!current;$("#authForm").hidden=yes;$("#switchAuth").hidden=yes;$("#accountContent").hidden=!yes;if(yes){$("#accountUser").innerHTML="<b>"+esc(current.name)+"</b><small>"+esc(current.email)+"</small>";const profileForm=$("#profileForm");if(profileForm){profileForm.elements.fullName.value=current.name||"";profileForm.elements.phone.value=current.phone||""}renderMyOrders()}showAdmin()}
+function syncAccount(){const yes=!!current;$("#authForm").hidden=yes;$("#switchAuth").hidden=yes;$("#accountContent").hidden=!yes;if(yes){$("#accountUser").innerHTML="<b>"+esc(current.name)+"</b><small>"+esc(current.email)+"</small>";const profileForm=$("#profileForm");if(profileForm){profileForm.elements.fullName.value=current.name||"";profileForm.elements.phone.value=current.phone||""}renderMyOrders();loadLoyaltyAccount()}else{const wallet=$("#loyaltyWallet");if(wallet)wallet.innerHTML=""}showAdmin()}
 function openAccount(){$("#accountModal").showModal();syncAccount()}
 function setMode(mode){authMode=mode;$("#authNameWrap").hidden=mode==="login";$("#authNameWrap").querySelector("input").required=mode==="register";$("#authTitle").textContent=mode==="login"?"ورود به حساب":"ساخت حساب جدید";$("#authSubmit").textContent=mode==="login"?"ورود":"ثبت‌نام";$("#switchAuth").textContent=mode==="login"?"حساب نداری؟ ثبت‌نام کن":"حساب داری؟ وارد شو";$("#authFeedback").textContent=""}
 async function submitAuth(e){e.preventDefault();const client=window.nigaSupabase;if(!client){$("#authFeedback").textContent=window.nigaSupabaseError||"اتصال به سرور برقرار نشد.";return}const f=new FormData(e.currentTarget),email=String(f.get("email")).trim().toLowerCase(),password=String(f.get("password"));const button=$("#authSubmit");button.disabled=true;$("#authFeedback").textContent="در حال بررسی اطلاعات...";try{if(authMode==="register"){const name=String(f.get("name")).trim();if(name.length<2||password.length<8){$("#authFeedback").textContent="نام و رمز عبور حداقل ۸ کاراکتری لازم است.";return}const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session){$("#authFeedback").textContent="حساب ساخته شد. ایمیل تأیید را باز کن و لینک تازه را بزن؛ بعد از تأیید می‌توانی وارد شوی.";return}await setAuthenticatedUser(data.user);$("#authFeedback").textContent="";toast("حساب کاربری ساخته شد.");syncAccount();return}const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;await setAuthenticatedUser(data.user);$("#authFeedback").textContent="";toast("خوش آمدی "+current.name);syncAccount()}catch(error){$("#authFeedback").textContent=error.message==="Invalid login credentials"?"ایمیل یا رمز عبور درست نیست.":error.message||"ورود انجام نشد."}finally{button.disabled=false}}
@@ -347,6 +397,24 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 document.addEventListener("change",async e=>{
+ const paymentSelect=e.target.closest("[data-order-payment]");
+ if(paymentSelect&&current?.role==="ADMIN"){
+  const order=orders.find(item=>String(item.id)===String(paymentSelect.dataset.orderPayment));
+  if(!order)return;
+  const previous=order.paymentStatus||"unpaid",next=paymentSelect.value;
+  if(previous===next)return;
+  paymentSelect.disabled=true;
+  try{
+   const {error}=await window.nigaSupabase.from("orders").update({payment_status:next}).eq("id",order.uuid);
+   if(error)throw error;
+   await loadOrdersFromSupabase();
+   toast(next==="paid"?"پرداخت تأیید شد؛ در صورت تکمیل و تحویل سفارش، امتیاز آن ثبت می‌شود.":next==="refunded"?"استرداد پرداخت ثبت شد و امتیازهای مربوطه برگشت داده می‌شوند.":"وضعیت پرداخت به‌روزرسانی شد.");
+  }catch(error){
+   paymentSelect.value=previous;
+   toast("تغییر وضعیت پرداخت انجام نشد: "+(error.message||"خطای سرور"));
+  }finally{paymentSelect.disabled=false}
+  return;
+ }
  const select=e.target.closest("[data-order-status]");
  if(!select||current?.role!=="ADMIN")return;
  const order=orders.find(item=>String(item.id)===String(select.dataset.orderStatus));
@@ -374,10 +442,11 @@ $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").ad
 async function loadOrdersFromSupabase(){
  const client=window.nigaSupabase;
  if(!client||!current)return;
- const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total,variant_id,variant_options,variant_sku),order_status_history(id,status,note,created_at),return_requests(id,order_item_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at)").order("created_at",{ascending:false});
+ const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,coupon_id,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total,variant_id,variant_options,variant_sku),order_status_history(id,status,note,created_at),return_requests(id,order_item_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at)").order("created_at",{ascending:false});
  if(error)throw error;
  orders=(data||[]).map(row=>({
   id:Number(row.order_number),uuid:row.id,userEmail:row.user_id===current.id?current.email:row.user_id,
+  paymentStatus:row.payment_status||"unpaid",couponId:row.coupon_id||null,
   customerName:row.customer_name,phone:row.customer_phone,
   address:row.shipping_address?.address||"",note:row.notes||"",
   shippingCarrier:row.shipping_carrier||"",trackingNumber:row.tracking_number||"",trackingUrl:row.tracking_url||"",
