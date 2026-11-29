@@ -2353,3 +2353,35 @@ body.admin-menu-open{overflow:hidden}
  }
  .admin-view[data-admin-view="products"] .admin-row-actions button{width:auto!important}
 }
+
+
+/* Product actions: prevent the mobile table label pseudo-element from pushing buttons onto separate lines */
+.admin-view[data-admin-view="products"] td.admin-row-actions{
+ display:flex!important;
+ flex-flow:row nowrap!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ gap:6px!important;
+ min-width:max-content!important;
+ width:max-content!important;
+ max-width:none!important;
+}
+.admin-view[data-admin-view="products"] td.admin-row-actions::before{
+ display:none!important;
+ content:none!important;
+}
+.admin-view[data-admin-view="products"] td.admin-row-actions button{
+ display:inline-flex!important;
+ flex:0 0 auto!important;
+ width:auto!important;
+ white-space:nowrap!important;
+}
+@media(max-width:700px){
+ .admin-view[data-admin-view="products"] td.admin-row-actions{
+  flex-wrap:nowrap!important;
+  min-width:max-content!important;
+  width:max-content!important;
+  max-width:none!important;
+  overflow:visible!important;
+ }
+}
