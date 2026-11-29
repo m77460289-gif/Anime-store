@@ -2109,3 +2109,16 @@ button:disabled{opacity:.58}
  #accountModal .return-request-fields label:last-child{grid-column:1}
 }
 
+
+
+/* Customer dashboard section navigation */
+#accountModal .customer-nav-link{
+ width:100%;border:0;background:transparent;text-align:right;font-family:inherit;cursor:pointer;
+}
+#accountModal .customer-nav-link.is-active{
+ background:#eee8f8;color:#64458f;box-shadow:inset -3px 0 0 #805bb2;
+}
+#accountModal .customer-nav-link.is-active span{
+ background:#e5daf5;color:#64458f;
+}
+#accountModal .customer-dashboard-main>[hidden]{display:none!important}
