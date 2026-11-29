@@ -26,10 +26,13 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check assets/js/supabase-client.js
+          node --check assets/js/main.js
           node --check assets/js/store.js
           node --check assets/js/admin.js
           node --check assets/js/coupons.js
           node --check assets/js/product.js
+          node --check scripts/audit-site.mjs
+          node scripts/audit-site.mjs
       - name: Prepare static website
         run: |
           mkdir -p dist
