@@ -2385,3 +2385,75 @@ body.admin-menu-open{overflow:hidden}
   overflow:visible!important;
  }
 }
+
+
+/* Product table mobile layout: correct the real 7-column structure */
+@media(max-width:700px){
+ .admin-view[data-admin-view="products"] .admin-table tbody td:nth-child(6){
+  grid-column:1 / -1!important;
+  display:flex!important;
+  flex-flow:row wrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  min-width:0!important;
+  width:100%!important;
+ }
+ .admin-view[data-admin-view="products"] .admin-table tbody td:nth-child(6)::before{
+  content:"وضعیت"!important;
+  display:block!important;
+  flex:0 0 100%!important;
+  width:100%!important;
+  order:0!important;
+ }
+ .admin-view[data-admin-view="products"] .admin-table tbody td:nth-child(6) .admin-status{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:max-content!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:4px 11px!important;
+  border-radius:999px!important;
+  white-space:nowrap!important;
+  line-height:1.6!important;
+ }
+ .admin-view[data-admin-view="products"] .admin-table tbody td:nth-child(7){
+  grid-column:1 / -1!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:9px 0 5px!important;
+  -webkit-overflow-scrolling:touch;
+ }
+ .admin-view[data-admin-view="products"] .admin-table tbody td:nth-child(7)::before{
+  content:"عملیات"!important;
+  display:block!important;
+  flex:0 0 100%!important;
+  width:100%!important;
+  order:-1!important;
+ }
+ .admin-view[data-admin-view="products"] .admin-table tbody td:nth-child(7) button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:max-content!important;
+  min-height:36px!important;
+  margin:0!important;
+  padding:6px 10px!important;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+  line-height:1.5!important;
+ }
+}
