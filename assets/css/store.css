@@ -1652,3 +1652,13 @@ button:disabled{opacity:.58}
 .checkout-shipping-total{display:flex;justify-content:space-between;border-top:1px solid #e8e1ef;margin-top:12px;padding-top:10px;font-size:12px}
 .order-tracking{background:#f5f2fb!important;color:#302b43!important}.order-tracking a{color:#6749b5!important}
 @media(max-width:650px){.shipping-method-form{grid-template-columns:1fr}.shipping-method-form label,.shipping-method-form button,.shipping-method-form p{grid-column:1}.shipping-method-row{align-items:flex-start;flex-direction:column}}
+
+
+/* Customer-selected shipping method in admin order cards */
+.admin-order-shipping-choice{display:grid;gap:8px;margin:12px 0;padding:13px 15px;border:1px solid #d9ccef;border-radius:12px;background:#f2edfc;color:#302b43}
+.admin-order-shipping-choice>strong{font-size:12px;color:#6045a5}
+.admin-order-shipping-choice>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-order-shipping-choice b{font-size:14px;color:#302b43}
+.admin-order-shipping-choice span{font-size:12px;font-weight:800;color:#6045a5}
+.admin-shipping-editor>strong{color:#554b68}
+@media(max-width:600px){.admin-order-shipping-choice>div{align-items:flex-start;flex-direction:column}}
