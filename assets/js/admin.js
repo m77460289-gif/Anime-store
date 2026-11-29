@@ -284,12 +284,12 @@
       const key = String(order.userEmail || "");
       spendByUser.set(key, (spendByUser.get(key) || 0) + Math.max(0, Number(order.subtotalToman || 0) - Number(order.discountToman || 0)));
     });
-    $("#adminUsers").innerHTML = customers.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>نام مشتری</th><th>شماره تماس</th><th>تعداد سفارش‌ها</th><th>سطح باشگاه</th><th>امتیاز قابل استفاده</th><th>خرید واجد شرایط</th></tr></thead><tbody>' +
+    $("#adminUsers").innerHTML = customers.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>نام مشتری</th><th>شماره تماس</th><th>شناسه حساب</th><th>تعداد سفارش‌ها</th><th>سطح باشگاه</th><th>امتیاز قابل استفاده</th><th>خرید واجد شرایط</th></tr></thead><tbody>' +
       customers.map(user => {
         const wallet = wallets.get(String(user.id));
         const spend = spendByUser.get(String(user.id)) || 0;
         const tier = spend >= Number(config.platinum_threshold_toman) ? "platinum" : spend >= Number(config.gold_threshold_toman) ? "gold" : spend >= Number(config.silver_threshold_toman) ? "silver" : "bronze";
-        return '<tr><td>' + esc(user.name || "بدون نام") + '</td><td dir="ltr">' + esc(user.phone || "ثبت نشده") + '</td><td>' + number(orders.filter(order => String(order.userEmail) === String(user.id)).length) + '</td><td>' + tierNames[tier] + '</td><td>' + number(wallet ? wallet.points_balance : 0) + '</td><td>' + money(spend) + '</td></tr>';
+        return '<tr><td>' + esc(user.name || "بدون نام") + '</td><td dir="ltr">' + esc(user.phone || "ثبت نشده") + '</td><td dir="ltr"><code title="' + esc(user.id) + '">' + esc(String(user.id).slice(0,8)) + '</code></td><td>' + number(orders.filter(order => String(order.userEmail) === String(user.id)).length) + '</td><td>' + tierNames[tier] + '</td><td>' + number(wallet ? wallet.points_balance : 0) + '</td><td>' + money(spend) + '</td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="muted">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
   }
 
@@ -314,22 +314,31 @@
       const key = String(order.userEmail || "");
       spendByUser.set(key, (spendByUser.get(key) || 0) + Math.max(0, Number(order.subtotalToman || 0) - Number(order.discountToman || 0)));
     });
-    const counts = {bronze:0,silver:0,gold:0,platinum:0};
+    const tierNames = {bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"};
+    const members = {bronze:[],silver:[],gold:[],platinum:[]};
     users.filter(user => user.role !== "ADMIN").forEach(user => {
       const spend = spendByUser.get(String(user.id)) || 0;
-      const tier = spend >= Number(config.platinum_threshold_toman) ? "platinum" : spend >= Number(config.gold_threshold_toman) ? "gold" : spend >= Number(config.silver_threshold_toman) ? "silver" : "bronze";
-      counts[tier]++;
+      const tier = spend >= Number(config.platinum_threshold_toman) ? "platinum" :
+        spend >= Number(config.gold_threshold_toman) ? "gold" :
+        spend >= Number(config.silver_threshold_toman) ? "silver" : "bronze";
+      members[tier].push(user);
     });
     if (segmentBox) {
-      const names = {bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"};
-      segmentBox.innerHTML = Object.keys(counts).map(key => '<article><small>مشتریان سطح ' + names[key] + '</small><b>' + number(counts[key]) + '</b></article>').join("");
+      segmentBox.innerHTML = Object.keys(members).map(key => {
+        const customerRows = members[key].map(user =>
+          '<li><b>' + esc(user.name || "بدون نام") + '</b><span>' + esc(user.phone || "شماره تماس ثبت نشده") + '</span><code title="' + esc(user.id) + '">' + esc(String(user.id).slice(0,8)) + '</code></li>'
+        ).join("");
+        return '<article class="loyalty-segment-card"><div class="loyalty-segment-heading"><small>مشتریان سطح ' + tierNames[key] + '</small><b>' + number(members[key].length) + '</b></div>' +
+          (customerRows ? '<ul>' + customerRows + '</ul>' : '<p>مشتری‌ای در این سطح نیست.</p>') + '</article>';
+      }).join("");
     }
     if (!target) return;
     const rows = (campaigns || []).map(campaign => {
       const coupon = Array.isArray(campaign.coupons) ? campaign.coupons[0] : campaign.coupons;
       if (!coupon) return "";
       const attributed = orders.filter(order => String(order.couponId || "") === String(coupon.id));
-      const paidRevenue = attributed.filter(order => order.paymentStatus === "paid" && order.status === "COMPLETED").reduce((sum, order) => sum + Number(order.totalToman || 0), 0);
+      const paidRevenue = attributed.filter(order => order.paymentStatus === "paid" && order.status === "COMPLETED")
+        .reduce((sum, order) => sum + Number(order.totalToman || 0), 0);
       const audience = {all:"همه مشتریان",bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"}[campaign.audience_tier] || "همه مشتریان";
       const discount = coupon.discount_type === "percent" ? number(coupon.discount_value) + "٪" : money(coupon.discount_value);
       return '<tr><td>' + esc(campaign.name) + '</td><td>' + audience + '</td><td dir="ltr"><b>' + esc(coupon.code) + '</b><small class="campaign-discount">' + discount + '</small></td><td>' + number(attributed.length) + '</td><td>' + money(paidRevenue) + '</td><td>' + (coupon.is_active ? "فعال" : "غیرفعال") + '</td><td><button type="button" data-campaign-toggle="' + esc(coupon.id) + '" data-active="' + String(!!coupon.is_active) + '">' + (coupon.is_active ? "غیرفعال‌سازی" : "فعال‌سازی") + '</button></td></tr>';
@@ -528,11 +537,11 @@ function renderReports(products, orders, users) {
     const sequence = ++renderSequence;
     const products = read("niga-demo-products", []);
     const orders = read("niga-demo-orders", []);
-    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [], returnRows = [], inventoryProductRows = [], inventoryVariantRows = [], inventoryMovementRows = [], loyaltyWalletRows = [], loyaltySettingsRow = null, marketingCampaignRows = [];
+    let users = [], messages = [], reviews = [], categoryRows = [], shippingRows = [], returnRows = [], inventoryProductRows = [], inventoryVariantRows = [], inventoryMovementRows = [], loyaltyWalletRows = [], loyaltySettingsRow = null, marketingCampaignRows = [], loyaltyOrderRows = [];
     const client = window.nigaSupabase;
     if (client) {
       try {
-        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult,returnResult,inventoryProductsResult,inventoryVariantsResult,inventoryMovementsResult,loyaltyWalletResult,loyaltySettingsResult,marketingCampaignResult] = await Promise.all([
+        const [profileResult,messageResult,reviewResult,categoryResult,shippingResult,returnResult,inventoryProductsResult,inventoryVariantsResult,inventoryMovementsResult,loyaltyWalletResult,loyaltySettingsResult,marketingCampaignResult,loyaltyOrdersResult] = await Promise.all([
           client.from("profiles").select("id,full_name,phone,role,created_at").order("created_at",{ascending:false}),
           client.from("support_messages").select("id,user_id,customer_name,customer_email,subject,message,status,created_at").order("created_at",{ascending:false}),
           client.from("reviews").select("id,product_id,user_id,rating,comment,is_approved,created_at").order("created_at",{ascending:false}),
@@ -544,7 +553,8 @@ function renderReports(products, orders, users) {
           client.from("inventory_movements").select("id,item_type,item_name,variant_options,movement_type,quantity_delta,stock_before,stock_after,reason,note,order_id,created_at").order("created_at",{ascending:false}).limit(50),
           client.from("loyalty_wallets").select("user_id,points_balance,lifetime_earned"),
           client.from("loyalty_settings").select("id,is_enabled,toman_per_point,reward_toman_per_point,minimum_redeem_points,silver_threshold_toman,gold_threshold_toman,platinum_threshold_toman").eq("id",1).single(),
-          client.from("marketing_campaigns").select("id,name,audience_tier,created_at,coupons(id,code,discount_type,discount_value,minimum_order,max_uses,used_count,expires_at,is_active)").order("created_at",{ascending:false})
+          client.from("marketing_campaigns").select("id,name,audience_tier,created_at,coupons(id,code,discount_type,discount_value,minimum_order,max_uses,used_count,expires_at,is_active)").order("created_at",{ascending:false}),
+          client.from("orders").select("id,user_id,status,payment_status,subtotal,discount_amount,total,coupon_id").not("user_id","is",null)
         ]);
         if (profileResult.error) throw profileResult.error;
         if (messageResult.error) throw messageResult.error;
@@ -558,6 +568,7 @@ function renderReports(products, orders, users) {
         if (loyaltyWalletResult.error) throw loyaltyWalletResult.error;
         if (loyaltySettingsResult.error) throw loyaltySettingsResult.error;
         if (marketingCampaignResult.error) throw marketingCampaignResult.error;
+        if (loyaltyOrdersResult.error) throw loyaltyOrdersResult.error;
         categoryRows = categoryResult.data || [];
         shippingRows = shippingResult.data || [];
         returnRows = returnResult.data || [];
@@ -567,6 +578,7 @@ function renderReports(products, orders, users) {
         loyaltyWalletRows = loyaltyWalletResult.data || [];
         loyaltySettingsRow = loyaltySettingsResult.data || null;
         marketingCampaignRows = marketingCampaignResult.data || [];
+        loyaltyOrderRows = loyaltyOrdersResult.data || [];
         users = (profileResult.data||[]).map(u=>({id:u.id,name:u.full_name||"مشتری",email:u.id,phone:u.phone,role:u.role==="admin"?"ADMIN":"CUSTOMER"}));
         messages = (messageResult.data||[]).map(m=>({id:m.id,name:m.customer_name,email:m.customer_email,subject:m.subject,message:m.message,createdAt:m.created_at,status:m.status}));
         reviews = (reviewResult.data||[]).map(r=>({id:r.id,productId:r.product_id,userEmail:r.user_id,name:"مشتری · "+String(r.user_id).slice(0,8),rating:r.rating,comment:r.comment,approved:r.is_approved,createdAt:new Date(r.created_at).getTime()}));
@@ -577,11 +589,20 @@ function renderReports(products, orders, users) {
       }
     }
     if (sequence !== renderSequence) return;
+    const reliableLoyaltyOrders = loyaltyOrderRows.map(order => ({
+      userEmail:order.user_id,
+      status:({pending:"PENDING",confirmed:"PROCESSING",processing:"PROCESSING",shipped:"SHIPPED",delivered:"COMPLETED",cancelled:"CANCELLED"})[order.status] || "PENDING",
+      paymentStatus:order.payment_status || "unpaid",
+      subtotalToman:Number(order.subtotal) || 0,
+      discountToman:Number(order.discount_amount) || 0,
+      totalToman:Number(order.total) || 0,
+      couponId:order.coupon_id || null
+    }));
     renderStats(products, orders, users, messages);
     renderProducts(products);
-    renderUsers(users, orders, loyaltyWalletRows, loyaltySettingsRow);
+    renderUsers(users, reliableLoyaltyOrders, loyaltyWalletRows, loyaltySettingsRow);
     renderLoyaltySettings(loyaltySettingsRow);
-    renderMarketingCampaigns(marketingCampaignRows, orders, users, loyaltySettingsRow);
+    renderMarketingCampaigns(marketingCampaignRows, reliableLoyaltyOrders, users, loyaltySettingsRow);
     renderMessages(messages);
     renderReviews(reviews, products);
     renderCategoryManager(categoryRows);
