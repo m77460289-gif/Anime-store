@@ -1749,3 +1749,34 @@ button:disabled{opacity:.58}
  .admin-view[data-admin-view="shipping"] .shipping-method-actions{gap:7px!important}
  .admin-view[data-admin-view="shipping"] .shipping-method-actions button{flex:1 1 auto!important}
 }
+
+
+/* Customer order details and delivery timeline */
+.order-card-detailed{display:grid;gap:14px;padding:16px 0;border-bottom:1px solid var(--line);font-size:12px}
+.order-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.order-card-heading>div{display:grid;gap:5px}
+.order-card-heading>div>b{font-size:14px;color:var(--text)}
+.order-card-heading small,.order-timeline-item time{font-size:10px;color:var(--muted)}
+.order-status-pill{padding:6px 10px;border:1px solid #d8c9f4;border-radius:999px;background:#f3effb;color:#6548a5;font-size:10px;font-weight:800;white-space:nowrap}
+.order-details{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.order-details>summary{cursor:pointer;color:var(--text);font-weight:800}
+.order-item-list{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none}
+.order-item-list li,.order-price-breakdown>span,.order-price-breakdown>strong{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.order-item-list li{font-size:11px;color:var(--text)}
+.order-price-breakdown{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.order-price-breakdown b{color:var(--text)}
+.order-price-breakdown>strong{padding-top:9px;border-top:1px dashed var(--line);color:var(--text);font-size:13px}
+.order-delivery-address{margin-top:12px;padding:10px;border-radius:9px;background:#f7f5fb;color:var(--text)}
+.order-delivery-address p{margin:5px 0 0;line-height:1.9;overflow-wrap:anywhere}
+.order-timeline h4{margin:0 0 12px;color:var(--text);font-size:12px}
+.order-timeline ol{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.order-timeline-item{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding-bottom:15px}
+.order-timeline-item:not(:last-child):before{position:absolute;content:"";top:13px;bottom:-1px;right:6px;width:2px;background:#e6dff1}
+.order-timeline-dot{z-index:1;width:14px;height:14px;border:3px solid #d9c9f3;border-radius:50%;background:#fff}
+.order-timeline-item.is-latest .order-timeline-dot{border-color:#7956c7;background:#7956c7;box-shadow:0 0 0 3px #7956c722}
+.order-timeline-item>div{display:grid;gap:3px}
+.order-timeline-item b{color:var(--text);font-size:11px}
+.order-timeline-item small{color:var(--muted);font-size:10px}
+.order-timeline-item time{direction:rtl}
+.order-tracking-pending{margin:0;padding:10px;border-radius:9px;background:#f5f2fa;color:var(--muted);font-size:10px;line-height:1.9}
+@media(max-width:600px){.order-card-heading{align-items:flex-start}.order-price-breakdown>span,.order-price-breakdown>strong{align-items:flex-start}.order-status-pill{font-size:9px}}
