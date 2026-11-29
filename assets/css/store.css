@@ -2322,3 +2322,34 @@ body.admin-menu-open{overflow:hidden}
   font-size:9px!important;
  }
 }
+
+
+/* Product actions: stack vertically on every screen size */
+.admin-view[data-admin-view="products"] .admin-row-actions{
+ display:flex!important;
+ flex-direction:column!important;
+ flex-wrap:nowrap!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ gap:7px!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:120px!important;
+}
+.admin-view[data-admin-view="products"] .admin-row-actions button{
+ display:block!important;
+ flex:0 0 auto!important;
+ width:100%!important;
+ min-width:0!important;
+ white-space:normal!important;
+ text-align:center!important;
+}
+@media(max-width:700px){
+ .admin-view[data-admin-view="products"] .admin-row-actions{
+  flex-direction:column!important;
+  align-items:stretch!important;
+  width:100%!important;
+  max-width:120px!important;
+ }
+ .admin-view[data-admin-view="products"] .admin-row-actions button{width:100%!important}
+}
