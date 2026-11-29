@@ -44,6 +44,11 @@ if(client&&id){
  }catch(error){console.error("Could not load product from Supabase:",error)}
 }
 const product=products.find(p=>String(p.id)===id&&p.active!==false);
+let productVariants=[];
+if(window.nigaSupabase&&id){
+ try{const {data,error}=await window.nigaSupabase.from("product_variants").select("id,sku,options,price,stock,image_url").eq("product_id",id).eq("is_active",true).order("sort_order",{ascending:true});if(error)throw error;productVariants=data||[]}
+ catch(error){console.error("Variant load:",error)}
+}
 let reviews=[];
 if(window.nigaSupabase&&id){
  try{
@@ -62,7 +67,16 @@ const price=Number(product.priceToman)||0,compare=Number(product.compareAtPrice)
 const productReviews=reviews.filter(r=>String(r.productId)===id).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
 const avg=productReviews.length?productReviews.reduce((sum,r)=>sum+Number(r.rating||0),0)/productReviews.length:0;
 const stars=n=>'<span class="review-stars" aria-label="'+number(n)+' از ۵">'+("★".repeat(Math.max(0,Math.min(5,Math.round(Number(n)||0)))))+("☆".repeat(5-Math.max(0,Math.min(5,Math.round(Number(n)||0)))))+'</span>';
-detail.innerHTML='<article class="detail-layout"><div class="detail-visual"><span class="detail-image-label">NIGA · ANIME COLLECTION</span><img loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-fallback="'+esc(productImageFallback(product))+'" src="'+esc(product.imageUrl||"assets/images/gojo-poster.webp")+'" alt="'+esc(product.name)+'" onerror="this.onerror=null;this.src=this.dataset.fallback"></div><div class="detail-info"><div class="detail-topline"><span class="detail-category">'+esc(product.category||"محصول نیگا")+'</span><span class="detail-availability '+(available?"is-available":"is-unavailable")+'">'+(available?"● آماده سفارش":"● فعلاً قابل سفارش نیست")+'</span></div><h1>'+esc(product.name)+'</h1><div class="detail-rating">'+stars(avg)+'<span>'+ (productReviews.length?number(avg.toFixed(1))+" از ۵ · "+number(productReviews.length)+" دیدگاه":"هنوز امتیازی ثبت نشده")+'</span></div><p class="detail-description">'+esc(product.description||"محصول منتخب فروشگاه نیگا.")+'</p><div class="detail-price-row"><div class="detail-price">'+(price>0?(hasDiscount?'<span class="detail-discount-badge">'+discountPercent+'٪ تخفیف</span><del>'+money(compare)+'</del><strong>'+money(price)+'</strong>':money(price)):"قیمت هنوز ثبت نشده")+'</div><span class="detail-price-caption">قیمت نهایی محصول</span></div><div class="detail-stock"><span class="detail-stock-dot"></span>'+(stockLimited?(stock>0?"موجودی: "+number(stock)+" عدد":"ناموجود"):"موجودی بدون محدودیت ثبت شده")+'</div><div class="detail-actions"><button class="button button-primary" id="detailAdd" '+(!available?"disabled":"")+'>'+(available?"افزودن به سبد خرید":"در حال حاضر قابل سفارش نیست")+'</button><button class="detail-favorite '+(liked?"is-favorite":"")+'" id="detailFavorite">'+(liked?"♥ در علاقه‌مندی‌ها":"♡ افزودن به علاقه‌مندی‌ها")+'</button></div><div class="detail-perks"><span>✓ ثبت آسان سفارش</span><span>✓ پیگیری از حساب کاربری</span><span>✓ پشتیبانی نیگا</span></div></div></article>';
+detail.innerHTML='<article class="detail-layout"><div class="detail-visual"><span class="detail-image-label">NIGA · ANIME COLLECTION</span><img loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" data-fallback="'+esc(productImageFallback(product))+'" src="'+esc(product.imageUrl||"assets/images/gojo-poster.webp")+'" alt="'+esc(product.name)+'" onerror="this.onerror=null;this.src=this.dataset.fallback"></div><div class="detail-info"><div class="detail-topline"><span class="detail-category">'+esc(product.category||"محصول نیگا")+'</span><span class="detail-availability '+(available?"is-available":"is-unavailable")+'">'+(available?"● آماده سفارش":"● فعلاً قابل سفارش نیست")+'</span></div><h1>'+esc(product.name)+'</h1><div class="detail-rating">'+stars(avg)+'<span>'+ (productReviews.length?number(avg.toFixed(1))+" از ۵ · "+number(productReviews.length)+" دیدگاه":"هنوز امتیازی ثبت نشده")+'</span></div><p class="detail-description">'+esc(product.description||"محصول منتخب فروشگاه نیگا.")+'</p><div class="detail-price-row"><div class="detail-price">'+(price>0?(hasDiscount?'<span class="detail-discount-badge">'+discountPercent+'٪ تخفیف</span><del>'+money(compare)+'</del><strong>'+money(price)+'</strong>':money(price)):"قیمت هنوز ثبت نشده")+'</div><span class="detail-price-caption">قیمت نهایی محصول</span></div><div class="detail-stock"><span class="detail-stock-dot"></span>'+(stockLimited?(stock>0?"موجودی: "+number(stock)+" عدد":"ناموجود"):"موجودی بدون محدودیت ثبت شده")+'</div>'+(productVariants.length?'<section class="detail-variant-picker" id="detailVariantPicker"><h3>انتخاب رنگ، سایز یا مدل</h3><div class="detail-variant-list">'+productVariants.map(v=>'<label class="detail-variant-option"><input type="radio" name="productVariant" value="'+esc(v.id)+'" '+(v.stock>0?'':'disabled')+'><span><b>'+esc(Object.entries(v.options||{}).map(([k,val])=>({color:"رنگ",size:"سایز",model:"مدل"}[k]||k)+": "+val).join(" · "))+'</b><small>'+money(v.price??price)+' · '+(v.stock>0?"موجودی: "+number(v.stock):"ناموجود")+'</small></span></label>').join("")+'</div></section>':"")+'<div class="detail-actions"><button class="button button-primary" id="detailAdd" '+(!available?"disabled":"")+'>'+(available?"افزودن به سبد خرید":"در حال حاضر قابل سفارش نیست")+'</button><button class="detail-favorite '+(liked?"is-favorite":"")+'" id="detailFavorite">'+(liked?"♥ در علاقه‌مندی‌ها":"♡ افزودن به علاقه‌مندی‌ها")+'</button></div><div class="detail-perks"><span>✓ ثبت آسان سفارش</span><span>✓ پیگیری از حساب کاربری</span><span>✓ پشتیبانی نیگا</span></div></div></article>';
+const variantPicker=document.getElementById("detailVariantPicker");
+const selectedVariant=()=>productVariants.find(v=>v.id===variantPicker?.querySelector('input[name="productVariant"]:checked')?.value)||null;
+const variantAddButton=document.getElementById("detailAdd");
+if(variantPicker){
+ variantPicker.addEventListener("change",()=>{const v=selectedVariant();if(variantAddButton)variantAddButton.disabled=!v||v.stock<1;});
+ const firstAvailable=productVariants.find(v=>v.stock>0);
+ if(firstAvailable){const input=variantPicker.querySelector('input[value="'+firstAvailable.id+'"]');if(input)input.checked=true}
+ if(variantAddButton)variantAddButton.disabled=!firstAvailable;
+}
 guardSlowImages(detail);
 const renderReviews=()=>{
  const list=reviews.slice().sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
@@ -88,6 +102,15 @@ const renderReviews=()=>{
 });
 };
 renderReviews();
-document.getElementById("detailAdd")?.addEventListener("click",()=>{const cart=read("niga-demo-cart",[]),item=cart.find(x=>String(x.id)===id),qty=item?Math.max(1,Number(item.qty)||1):0;if(stockLimited&&qty>=stock){toast("موجودی کافی برای افزودن بیشتر وجود ندارد.");return}if(item)item.qty=qty+1;else cart.push({id,qty:1});write("niga-demo-cart",cart);toast("محصول به سبد خرید اضافه شد.")});
+document.getElementById("detailAdd")?.addEventListener("click",()=>{
+ const cart=read("niga-demo-cart",[]),variant=selectedVariant();
+ if(productVariants.length&&!variant){toast("ابتدا یکی از تنوع‌های موجود را انتخاب کن.");return}
+ const variantId=variant?.id||null,qtyItem=cart.find(x=>String(x.id)===id&&String(x.variantId||"")===String(variantId||"")),qty=qtyItem?Math.max(1,Number(qtyItem.qty)||1):0;
+ const limit=variant?Number(variant.stock):stock;
+ if(limit!==null&&limit!==undefined&&qty>=limit){toast("موجودی این تنوع کافی نیست.");return}
+ const cartEntry={id,variantId,variantOptions:variant?.options||{},unitPrice:variant?Number(variant.price??price):price,variantStock:variant?.stock??null,qty:qty+1};
+ if(qtyItem)qtyItem.qty=qty+1;else cart.push(cartEntry);
+ write("niga-demo-cart",cart);toast("محصول با تنوع انتخاب‌شده به سبد خرید اضافه شد.")
+});
 document.getElementById("detailFavorite")?.addEventListener("click",()=>{let items=read("niga-demo-favorites",[]).map(String);items=items.includes(id)?items.filter(x=>x!==id):[...items,id];write("niga-demo-favorites",items);const btn=document.getElementById("detailFavorite"),on=items.includes(id);btn.classList.toggle("is-favorite",on);btn.textContent=on?"♥ در علاقه‌مندی‌ها":"♡ افزودن به علاقه‌مندی‌ها";toast(on?"به علاقه‌مندی‌ها اضافه شد.":"از علاقه‌مندی‌ها حذف شد.")});
 })();
