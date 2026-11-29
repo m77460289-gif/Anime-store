@@ -1521,3 +1521,100 @@ button:disabled{opacity:.58}
   .admin-view[data-admin-view="customers"] #adminUsers .admin-table th,
   .admin-view[data-admin-view="customers"] #adminUsers .admin-table td{padding:13px 11px!important}
 }
+
+
+/* NIGA ADMIN PRODUCT SEARCH — quick, visible and responsive */
+.admin-view[data-admin-view="products"] .admin-product-search{
+  display:grid!important;
+  gap:7px!important;
+  width:100%!important;
+  margin:4px 0 17px!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search>label{
+  color:#40345e!important;
+  font:850 13px/1.8 Vazirmatn,Tahoma,sans-serif!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  min-height:52px!important;
+  box-sizing:border-box!important;
+  padding:7px 13px!important;
+  border:1.5px solid #d8cdec!important;
+  border-radius:13px!important;
+  background:#fbfaff!important;
+  color:#59477b!important;
+  box-shadow:0 3px 12px rgba(48,36,66,.045)!important;
+  transition:border-color .18s,box-shadow .18s,background .18s!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control:focus-within{
+  border-color:#896bd0!important;
+  background:#fff!important;
+  box-shadow:0 0 0 4px rgba(137,107,208,.13)!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control>span{
+  flex:0 0 auto!important;
+  color:#8467ba!important;
+  font:900 25px/1 Tahoma,sans-serif!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control input{
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:36px!important;
+  padding:5px 0!important;
+  border:0!important;
+  outline:0!important;
+  background:transparent!important;
+  color:#302442!important;
+  -webkit-text-fill-color:#302442!important;
+  font:700 13px/1.8 Vazirmatn,Tahoma,sans-serif!important;
+  text-align:right!important;
+  direction:rtl!important;
+  box-shadow:none!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control input::placeholder{
+  color:#9389a5!important;
+  -webkit-text-fill-color:#9389a5!important;
+  opacity:1!important;
+  font-weight:550!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control input::-webkit-search-cancel-button{
+  cursor:pointer!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-control small{
+  flex:0 0 auto!important;
+  padding:4px 9px!important;
+  border-radius:8px!important;
+  background:#f0ebfa!important;
+  color:#5b4783!important;
+  font:800 11px/1.6 Vazirmatn,Tahoma,sans-serif!important;
+  white-space:nowrap!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.admin-view[data-admin-view="products"] .admin-product-search-empty{
+  margin:0!important;
+  padding:25px 16px!important;
+  border:1px dashed #d8cdec!important;
+  border-radius:12px!important;
+  background:#fbfaff!important;
+  color:#655779!important;
+  font:750 13px/2 Vazirmatn,Tahoma,sans-serif!important;
+  text-align:center!important;
+}
+@media(max-width:600px){
+  .admin-view[data-admin-view="products"] .admin-product-search-control{
+    min-height:50px!important;
+    gap:8px!important;
+    padding:6px 10px!important;
+  }
+  .admin-view[data-admin-view="products"] .admin-product-search-control input{
+    font-size:12px!important;
+  }
+  .admin-view[data-admin-view="products"] .admin-product-search-control small{
+    padding:4px 7px!important;
+    font-size:10px!important;
+  }
+}
