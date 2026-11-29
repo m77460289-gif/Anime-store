@@ -166,7 +166,7 @@
           <thead><tr><th>محصول</th><th>دسته‌بندی</th><th>قیمت</th><th>موجودی</th><th>وضعیت</th><th>عملیات</th></tr></thead>
           <tbody>${rows.map(product => `
             <tr>
-              <td><div class="admin-product-cell"><img src="${esc(product.imageUrl || "assets/images/gojo-poster.webp")}" alt=""><b>${esc(product.name)}</b></div></td>
+              <td><div class="admin-product-cell"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(product.imageUrl || "assets/images/gojo-poster.webp")}" alt="" onerror="this.onerror=null;this.src='assets/images/product-poster-01.svg'"><b>${esc(product.name)}</b></div></td>
               <td>${esc(product.category || "سایر")}</td>
               <td>${Number(product.priceToman) > 0 ? (Number(product.compareAtPrice)>Number(product.priceToman)?`<span class="admin-price-old">${money(product.compareAtPrice)}</span><strong class="admin-price-sale">${money(product.priceToman)}</strong>`:money(product.priceToman)) : "قیمت ثبت نشده"}</td>
               <td>${product.stock == null ? "نامحدود" : number(product.stock)}</td>
