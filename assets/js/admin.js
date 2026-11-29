@@ -338,8 +338,7 @@ function renderReports(products, orders, users) {
   async function refreshCategories() {
     const client = window.nigaSupabase;
     if (!client) throw new Error("اتصال پایگاه داده در دسترس نیست.");
-    const {data,error} = await client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true}),
-          client.from("shipping_methods").select("id,name,price,description,tracking_url_template,is_active,sort_order").order("sort_order").order("name");
+    const {data,error} = await client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true});
     if (error) throw error;
     const rows = data || [];
     renderCategoryManager(rows);
