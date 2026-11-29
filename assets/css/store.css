@@ -1629,3 +1629,26 @@ button:disabled{opacity:.58}
 .order-tracking{display:grid;gap:5px;margin-top:10px;padding:10px;border-radius:10px;background:#ffffff0a;font-size:11px}
 .order-tracking a{color:#d8b5ff;text-decoration:underline}
 @media(max-width:600px){.admin-shipping-editor{grid-template-columns:1fr}.admin-shipping-editor label:nth-of-type(3){grid-column:auto}.admin-shipping-editor>strong,.admin-shipping-editor button{grid-column:auto}}
+
+/* Shipping manager and checkout shipping selection */
+.admin-shipping-editor{background:#f7f5fc!important;border:1px solid #e3dcef!important;color:#302b43!important}
+.admin-shipping-editor>strong,.admin-shipping-editor label{color:#554b68!important}
+.admin-shipping-editor input{background:#fff!important;color:#302b43!important;border:1px solid #dcd5e8!important}
+.admin-shipping-editor input:focus{border-color:#9474df!important;box-shadow:0 0 0 3px #9474df22}
+.admin-shipping-manager{margin-bottom:18px}
+.shipping-method-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shipping-method-form label{display:grid;gap:6px;color:#554b68;font-size:12px}
+.shipping-method-form input{width:100%;min-height:44px;padding:9px 12px;border:1px solid #ded8e9;border-radius:10px;background:#fff;color:#302b43;font:inherit}
+.shipping-method-form label:nth-of-type(3),.shipping-method-form label:nth-of-type(4),.shipping-method-form button,.shipping-method-form p{grid-column:1/-1}
+.shipping-method-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ebe6f2;color:#302b43}
+.shipping-method-row>div:first-child{display:grid;gap:5px}.shipping-method-row small{color:#777087}
+.shipping-method-state{font-size:11px;font-weight:800}.shipping-method-state.active{color:#16834f}.shipping-method-state.inactive{color:#b44c61}
+.shipping-method-actions{display:flex;flex-wrap:wrap;gap:7px}.shipping-method-actions button{border:1px solid #ded8e9;background:#fff;color:#554b68;border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;font-size:11px}
+.checkout-shipping{padding:14px;border:1px solid #e7e0f0;border-radius:14px;background:#faf9fd;color:#302b43}
+.checkout-shipping h3{margin:0 0 12px;font-size:14px}#checkoutShippingMethods{display:grid;gap:9px}
+.shipping-method-option{display:flex!important;align-items:center;gap:10px;padding:12px;border:1px solid #e3ddec;border-radius:10px;background:#fff;color:#302b43!important;cursor:pointer}
+.shipping-method-option input{width:18px;height:18px;accent-color:#795bd0}
+.shipping-method-option span{display:grid;gap:4px;flex:1}.shipping-method-option small{font-size:10px;color:#777087}.shipping-method-option strong{font-size:12px;color:#6045a5}
+.checkout-shipping-total{display:flex;justify-content:space-between;border-top:1px solid #e8e1ef;margin-top:12px;padding-top:10px;font-size:12px}
+.order-tracking{background:#f5f2fb!important;color:#302b43!important}.order-tracking a{color:#6749b5!important}
+@media(max-width:650px){.shipping-method-form{grid-template-columns:1fr}.shipping-method-form label,.shipping-method-form button,.shipping-method-form p{grid-column:1}.shipping-method-row{align-items:flex-start;flex-direction:column}}
