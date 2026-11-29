@@ -1780,3 +1780,14 @@ button:disabled{opacity:.58}
 .order-timeline-item time{direction:rtl}
 .order-tracking-pending{margin:0;padding:10px;border-radius:9px;background:#f5f2fa;color:var(--muted);font-size:10px;line-height:1.9}
 @media(max-width:600px){.order-card-heading{align-items:flex-start}.order-price-breakdown>span,.order-price-breakdown>strong{align-items:flex-start}.order-status-pill{font-size:9px}}
+
+/* Product variant administration */
+.product-variants-admin{margin:18px 0;padding:16px;border:1px solid var(--line,#e5e2ef);border-radius:16px;background:var(--surface-soft,#faf9fd)}
+.product-variants-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.product-variants-admin-head h4{margin:0 0 5px;font-size:15px}
+.product-variants-admin-head small{display:block;color:var(--muted,#777)}
+.product-variant-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:13px;margin:10px 0;border:1px solid var(--line,#e5e2ef);border-radius:12px;background:#fff}
+.product-variant-row label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+.product-variant-row input{width:100%;min-width:0;padding:10px;border:1px solid #dcd7e8;border-radius:9px;background:#fff;color:#252136;font:inherit}
+.product-variant-row [data-remove-variant]{align-self:end;min-height:38px}
+@media(max-width:680px){.product-variants-admin-head{align-items:flex-start;flex-direction:column}.product-variant-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
