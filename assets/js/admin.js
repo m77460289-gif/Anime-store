@@ -417,7 +417,7 @@ shell.addEventListener("input", event => {
     if (event.target.id === "adminProductSearch") renderProducts(latestProducts);
   });
 
-  shell.addEventListener("click", event => {
+  shell.addEventListener("click", async event => {
     const tab = event.target.closest("[data-admin-tab]");
     if (tab) {
       setTab(tab.dataset.adminTab);
