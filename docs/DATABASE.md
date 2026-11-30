@@ -50,7 +50,7 @@
 
 ## وضعیت نسخه‌بندی Schema
 
-تاریخچهٔ دیتابیس عملیاتی ۱۷ Migration ثبت‌شده دارد؛ اما ریپازیتوری هفت فایل Migration دارد:
+تاریخچهٔ دیتابیس عملیاتی ۱۹ Migration ثبت‌شده دارد؛ ریپازیتوری ۹ فایل Migration دارد:
 
 | نسخه | نام Migration |
 |---|---|
@@ -71,6 +71,8 @@
 | 20261130133246 | allow_cleanup_of_unlinked_return_evidence |
 | 20261130133941 | add_missing_foreign_key_indexes |
 | 20261130140526 | reject_inventory_movements_for_unlimited_stock |
+| 20261130141220 | remove_automatic_order_payment_transitions |
+| 20261130141644 | 20261130142500_restrict_public_api_table_privileges |
 
 فایل‌های موجود در Git:
 - `20261129101329_restrict_profile_update_columns.sql`
@@ -80,6 +82,8 @@
 - `20261130133246_allow_cleanup_of_unlinked_return_evidence.sql`
 - `20261130133941_add_missing_foreign_key_indexes.sql`
 - `20261130140526_reject_inventory_movements_for_unlimited_stock.sql`
+- `20261130141220_remove_automatic_order_payment_transitions.sql`
+- `20261130141644_restrict_public_api_table_privileges.sql`
 
 بنابراین ۱۰ Migration ثبت‌شدهٔ دیگر در Git موجود نیستند و Schema پایه نیز هنوز به‌صورت یک مجموعهٔ کامل قابل بازسازی نسخه‌بندی نشده است. این اختلاف به‌عنوان **Migration drift** ثبت می‌شود و باید پیش از اجرای `db reset` یا استقرار خودکار Schema برطرف شود.
 
@@ -100,7 +104,7 @@ Migration سوم مجوز INSERT نقش authenticated را در سه جدول `r
 4. تنظیمات Storage و سیاست‌های Bucket مستند شوند.
 5. یک محیط تازه یا موقت برای اجرای Migrationها و تست آن‌ها استفاده شود.
 6. داده‌های واقعی یا اطلاعات شخصی مشتریان وارد Migration یا مخزن عمومی نشوند.
-7. اختلاف تاریخچهٔ ۱۵ Migration عملیاتی با پنج فایل موجود در Git بررسی و بدون اجرای مجدد تغییرات روی دیتابیس زنده، اصلاح شود.
+7. ۱۰ Migration ثبت‌شدهٔ فاقد فایل متناظر در Git بررسی و بدون اجرای مجدد تغییرات روی دیتابیس زنده، اصلاح شوند.
 
 تا تکمیل این مراحل، Migrationهای فعلی را مجموعهٔ کامل راه‌اندازی دیتابیس در نظر نگیرید. در Supabase CLI نسخهٔ ۳، فرمان‌های دیتابیس به‌صورت پیش‌فرض روی محیط محلی اجرا می‌شوند؛ برای عملیات روی پروژهٔ میزبانی‌شده باید مقصد `--remote` را صریح مشخص کرد. پیش از هر فرمان تغییردهندهٔ محیط راه‌دور، مقصد و اثر آن بازبینی شود.
 
@@ -125,3 +129,10 @@ Indexها برای بهبود بررسی ارجاع‌های کلید خارجی
 ## اصلاح قرارداد موجودی نامحدود — ۳۰ نوامبر ۲۰۲۶
 
 تابع `adjust_inventory` برای هر دو نوع محصول و تنوع، مقدار موجودی را بدون تبدیل `NULL` می‌خواند. اگر مقدار `NULL` باشد، عملیات انبار با خطای کنترل‌شده رد می‌شود؛ `NULL` در مدل داده به معنی موجودی نامحدود است و نباید با ورود/خروج/اصلاح عددی به موجودی محدود تبدیل شود. Migration متناظر: `20261130140526_reject_inventory_movements_for_unlimited_stock.sql`.
+
+
+## سخت‌سازی مجوزهای Data API — ۳۰ نوامبر ۲۰۲۶
+
+Migration `20261130141644_restrict_public_api_table_privileges.sql` دسترسی نقش anon را به SELECT روی پنج جدول عمومی موردنیاز فروشگاه محدود می‌کند: categories، products، product_variants، reviews و shipping_methods. نقش anon روی سایر جدول‌های public هیچ مجوز جدولی ندارد. مجوز INSERT مستقیم authenticated روی profiles حذف شده و ساخت پروفایل از Trigger ثبت‌نام باقی است. همچنین مجوزهای TRUNCATE، REFERENCES و TRIGGER برای نقش‌های عمومی/احراز هویت‌شده حذف و Default Privileges مالک postgres برای جدول‌ها، Sequenceها و توابع جدید به حالت fail-closed تغییر داده شد.
+
+پس از این Migration، شمار تاریخچه دیتابیس ۱۹ و شمار فایل‌های موجود در Git برابر ۹ است؛ ۱۰ Migration تاریخی هنوز در ریپازیتوری موجود نیستند. این دو Migration جدید به اختلاف تاریخی اضافه نمی‌شوند، چون فایل و نسخه ثبت‌شدهٔ هر دو در Git وجود دارد.
