@@ -50,7 +50,7 @@
 
 ## وضعیت نسخه‌بندی Schema
 
-تاریخچهٔ دیتابیس عملیاتی ۱۶ Migration ثبت‌شده دارد؛ اما ریپازیتوری شش فایل Migration دارد:
+تاریخچهٔ دیتابیس عملیاتی ۱۷ Migration ثبت‌شده دارد؛ اما ریپازیتوری هفت فایل Migration دارد:
 
 | نسخه | نام Migration |
 |---|---|
@@ -70,6 +70,7 @@
 | 20261130133119 | restrict_trigger_function_execution |
 | 20261130133246 | allow_cleanup_of_unlinked_return_evidence |
 | 20261130133941 | add_missing_foreign_key_indexes |
+| 20261130140526 | reject_inventory_movements_for_unlimited_stock |
 
 فایل‌های موجود در Git:
 - `20261129101329_restrict_profile_update_columns.sql`
@@ -77,6 +78,8 @@
 - `20261130132547_restrict_customer_insert_columns.sql`
 - `20261130133119_restrict_trigger_function_execution.sql`
 - `20261130133246_allow_cleanup_of_unlinked_return_evidence.sql`
+- `20261130133941_add_missing_foreign_key_indexes.sql`
+- `20261130140526_reject_inventory_movements_for_unlimited_stock.sql`
 
 بنابراین ۱۰ Migration ثبت‌شدهٔ دیگر در Git موجود نیستند و Schema پایه نیز هنوز به‌صورت یک مجموعهٔ کامل قابل بازسازی نسخه‌بندی نشده است. این اختلاف به‌عنوان **Migration drift** ثبت می‌شود و باید پیش از اجرای `db reset` یا استقرار خودکار Schema برطرف شود.
 
@@ -117,3 +120,8 @@ Migration عملیاتی و فایل متناظر در Git:
 `20261130133941_add_missing_foreign_key_indexes.sql`
 
 Indexها برای بهبود بررسی ارجاع‌های کلید خارجی هنگام حذف/تغییر رکوردهای والد و برخی Joinها اضافه شده‌اند. با توجه به اندازهٔ فعلی کوچک جداول، انتظار بهبود محسوس زمان پاسخ در حال حاضر مطرح نیست؛ هدف اصلی جلوگیری از اسکن کامل جدول‌ها با رشد داده است. تصمیمی دربارهٔ حذف Indexهای کم‌استفاده گرفته نشده است.
+
+
+## اصلاح قرارداد موجودی نامحدود — ۳۰ نوامبر ۲۰۲۶
+
+تابع `adjust_inventory` برای هر دو نوع محصول و تنوع، مقدار موجودی را بدون تبدیل `NULL` می‌خواند. اگر مقدار `NULL` باشد، عملیات انبار با خطای کنترل‌شده رد می‌شود؛ `NULL` در مدل داده به معنی موجودی نامحدود است و نباید با ورود/خروج/اصلاح عددی به موجودی محدود تبدیل شود. Migration متناظر: `20261130140526_reject_inventory_movements_for_unlimited_stock.sql`.
