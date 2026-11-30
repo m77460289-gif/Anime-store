@@ -50,7 +50,7 @@
 
 ## وضعیت نسخه‌بندی Schema
 
-تاریخچهٔ دیتابیس عملیاتی ۱۳ Migration ثبت‌شده دارد؛ اما ریپازیتوری فقط سه فایل Migration دارد:
+تاریخچهٔ دیتابیس عملیاتی ۱۴ Migration ثبت‌شده دارد؛ اما ریپازیتوری فقط چهار فایل Migration دارد:
 
 | نسخه | نام Migration |
 |---|---|
@@ -67,15 +67,19 @@
 | 20261129175938 | fix_variant_stock_restore_on_order_cancel |
 | 20261130125556 | restrict_return_refund_trigger_execution |
 | 20261130132547 | restrict_customer_insert_columns |
+| 20261130133119 | restrict_trigger_function_execution |
 
 فایل‌های موجود در Git:
 - `20261129101329_restrict_profile_update_columns.sql`
 - `20261130125556_restrict_return_refund_trigger_execution.sql`
 - `20261130132547_restrict_customer_insert_columns.sql`
+- `20261130133119_restrict_trigger_function_execution.sql`
 
 بنابراین ۱۰ Migration ثبت‌شدهٔ دیگر در Git موجود نیستند و Schema پایه نیز هنوز به‌صورت یک مجموعهٔ کامل قابل بازسازی نسخه‌بندی نشده است. این اختلاف به‌عنوان **Migration drift** ثبت می‌شود و باید پیش از اجرای `db reset` یا استقرار خودکار Schema برطرف شود.
 
 Migration دوم دسترسی مستقیم API به تابع تریگر `apply_return_request_refund()` را برای `PUBLIC`، `anon` و `authenticated` می‌بندد؛ خود Trigger همچنان به تابع متصل است.
+
+Migration چهارم مجوز اجرای مستقیم پنج تابع صرفاً Trigger را از `PUBLIC`، `anon` و `authenticated` می‌گیرد. این تغییر به اجرای خود Triggerها لطمه نمی‌زند؛ بررسی پس از اعمال تأیید کرد هر پنج تابع همچنان به Triggerهای اصلی متصل‌اند.
 
 Migration سوم مجوز INSERT نقش authenticated را در سه جدول `return_requests`، `support_messages` و `reviews` به ستون‌هایی که فرم‌های مشتری واقعاً می‌فرستند محدود می‌کند. ستون‌های مدیریتی و حسابداری از INSERT مشتری حذف شده‌اند. دسترسی INSERT برای anon روی این سه جدول نیز لغو شده است. بررسی `has_column_privilege` در دیتابیس تأیید کرد ستون‌های حساس مانند `status`، `admin_note`، `refund_amount`، `refunded_at` و وضعیت پیام پشتیبانی برای INSERT توسط authenticated قابل نوشتن نیستند.
 
@@ -88,6 +92,6 @@ Migration سوم مجوز INSERT نقش authenticated را در سه جدول `r
 4. تنظیمات Storage و سیاست‌های Bucket مستند شوند.
 5. یک محیط تازه یا موقت برای اجرای Migrationها و تست آن‌ها استفاده شود.
 6. داده‌های واقعی یا اطلاعات شخصی مشتریان وارد Migration یا مخزن عمومی نشوند.
-7. اختلاف تاریخچهٔ ۱۲ Migration عملیاتی با دو فایل موجود در Git بررسی و بدون اجرای مجدد تغییرات روی دیتابیس زنده، اصلاح شود.
+7. اختلاف تاریخچهٔ ۱۴ Migration عملیاتی با چهار فایل موجود در Git بررسی و بدون اجرای مجدد تغییرات روی دیتابیس زنده، اصلاح شود.
 
 تا تکمیل این مراحل، Migrationهای فعلی را مجموعهٔ کامل راه‌اندازی دیتابیس در نظر نگیرید. در Supabase CLI نسخهٔ ۳، فرمان‌های دیتابیس به‌صورت پیش‌فرض روی محیط محلی اجرا می‌شوند؛ برای عملیات روی پروژهٔ میزبانی‌شده باید مقصد `--remote` را صریح مشخص کرد. پیش از هر فرمان تغییردهندهٔ محیط راه‌دور، مقصد و اثر آن بازبینی شود.
