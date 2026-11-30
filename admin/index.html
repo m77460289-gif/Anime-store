@@ -66,6 +66,7 @@ const client=window.nigaSupabase;
 const ADMIN_CACHE="niga-demo-current-user";
 let iframeEdited=false;
 let updateCheckBusy=false;
+let adminAuthVersion=0; // CHANGED
 const refreshButton=$("refreshAdmin");
 function showApp(ok){
   $("loginView").style.display=ok?"none":"block";
@@ -125,10 +126,11 @@ refreshButton.addEventListener("click",function(){
 });
 setInterval(checkForNewVersion,30000);
 
-async function verifyAdmin(user){
+async function verifyAdmin(user,expectedVersion=null){
  if(!user)return false;
  const {data,error}=await client.from("profiles").select("id,full_name,role").eq("id",user.id).single();
  if(error)throw error;
+ if(expectedVersion!==null&&expectedVersion!==adminAuthVersion)return false; // CHANGED
  if(data.role!=="admin")return false;
  localStorage.setItem(ADMIN_CACHE,JSON.stringify({id:user.id,name:data.full_name||user.email.split("@")[0],email:user.email,role:"ADMIN"}));
  return true;
@@ -136,12 +138,16 @@ async function verifyAdmin(user){
 function showRecovery(){ $("loginForm").hidden=true; $("recoveryForm").hidden=false; $("feedback").textContent=""; $("recoveryFeedback").textContent="لینک بازیابی تأیید شد؛ رمز جدیدت را وارد کن."; }
 async function checkSession(){
  if(!client){$("feedback").textContent=window.nigaSupabaseError||"اتصال به سرور برقرار نشد.";return}
+ const version=adminAuthVersion; // CHANGED
  try{
   const {data,error}=await client.auth.getSession();if(error)throw error;
+  if(version!==adminAuthVersion)return; // CHANGED
   if(data.session?.user && location.hash.includes("type=recovery")){showApp(false);showRecovery();return;}
-  const ok=await verifyAdmin(data.session?.user);showApp(ok);
+  const ok=await verifyAdmin(data.session?.user,version); // CHANGED
+  if(version!==adminAuthVersion)return; // CHANGED
+  showApp(ok);
   if(!ok&&data.session?.user)$("feedback").textContent="این حساب دسترسی مدیر ندارد.";
- }catch(error){showApp(false);$("feedback").textContent=error.message||"بررسی دسترسی مدیر ناموفق بود."}
+ }catch(error){if(version!==adminAuthVersion)return;showApp(false);$("feedback").textContent=error.message||"بررسی دسترسی مدیر ناموفق بود."} // CHANGED
 }
 $("loginForm").addEventListener("submit",async function(event){
  event.preventDefault();if(!client){$("feedback").textContent=window.nigaSupabaseError||"اتصال به سرور برقرار نشد.";return}
@@ -149,7 +155,9 @@ $("loginForm").addEventListener("submit",async function(event){
  try{
   const email=$("adminEmail").value.trim().toLowerCase(),password=$("adminPassword").value;
   const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
-  const ok=await verifyAdmin(data.user);
+  const version=adminAuthVersion; // CHANGED
+  const ok=await verifyAdmin(data.user,version); // CHANGED
+  if(version!==adminAuthVersion)return; // CHANGED
   if(!ok){await client.auth.signOut();localStorage.removeItem(ADMIN_CACHE);throw new Error("این حساب در نیگا نقش مدیر ندارد.")}
   $("feedback").textContent="";showApp(true);
  }catch(error){$("feedback").textContent=error.message==="Invalid login credentials"?"ایمیل یا رمز عبور درست نیست.":error.message||"ورود انجام نشد."}
@@ -171,7 +179,7 @@ $("recoveryForm").addEventListener("submit",async function(event){
 $("logout").addEventListener("click",async function(){
  if(client)await client.auth.signOut();localStorage.removeItem(ADMIN_CACHE);showApp(false);$("adminPassword").value="";
 });
-if(client)client.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showApp(false);showRecovery();}if(event==="SIGNED_OUT"){localStorage.removeItem(ADMIN_CACHE);showApp(false)}});
+if(client)client.auth.onAuthStateChange((event,session)=>{adminAuthVersion++;const version=adminAuthVersion;if(event==="PASSWORD_RECOVERY"){showApp(false);showRecovery();return;}if(event==="SIGNED_OUT"){localStorage.removeItem(ADMIN_CACHE);showApp(false);return;}if(["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"].includes(event)){queueMicrotask(async()=>{try{const ok=await verifyAdmin(session?.user,version);if(version!==adminAuthVersion)return;showApp(ok);if(!ok)localStorage.removeItem(ADMIN_CACHE);}catch(error){if(version!==adminAuthVersion)return;console.error("Admin auth synchronization:",error);localStorage.removeItem(ADMIN_CACHE);showApp(false);}});}}); // CHANGED
 checkSession();
 })();
 </script>
