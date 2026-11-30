@@ -99,3 +99,11 @@ test("product image URLs reject unsafe protocols in storefront, detail, and admi
   assert.ok(detail.includes("safeImageUrl(product.imageUrl)"), "Product detail image rendering bypasses URL validation");
   assert.ok(admin.includes("safeImageUrl(product.imageUrl)"), "Admin product image rendering bypasses URL validation");
 });
+
+test("inventory RPC preserves NULL as unlimited stock", () => {
+  const migration = read("supabase/migrations/20261130140526_reject_inventory_movements_for_unlimited_stock.sql");
+  assert.ok(migration.includes("IF v_before IS NULL THEN"), "Unlimited stock guard is missing");
+  assert.ok(migration.includes("امکان ثبت گردش انبار وجود ندارد"), "Unlimited stock rejection message is missing");
+  assert.ok(!migration.includes("COALESCE(p.stock,0)"), "Unlimited stock must not be coerced to zero");
+  assert.ok(migration.indexOf("IF v_before IS NULL THEN") < migration.indexOf("IF p_movement_type = 'inbound' THEN"), "Unlimited stock must be rejected before inventory arithmetic");
+});
