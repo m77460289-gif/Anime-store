@@ -107,3 +107,16 @@ test("inventory RPC preserves NULL as unlimited stock", () => {
   assert.ok(!migration.includes("COALESCE(p.stock,0)"), "Unlimited stock must not be coerced to zero");
   assert.ok(migration.indexOf("IF v_before IS NULL THEN") < migration.indexOf("IF p_movement_type = 'inbound' THEN"), "Unlimited stock must be rejected before inventory arithmetic");
 });
+
+test("checkout submits identifiers and quantities, not client-controlled prices", () => {
+  const store = read("assets/js/store.js");
+  const checkoutStart = store.indexOf('client.rpc("place_order"');
+  assert.ok(checkoutStart >= 0, "Checkout must use the place_order RPC");
+  const checkoutPayload = store.slice(checkoutStart, store.indexOf("});", checkoutStart) + 3);
+  assert.ok(checkoutPayload.includes("product_id:item.id"), "Product ID must be sent to the server");
+  assert.ok(checkoutPayload.includes("variant_id:item.variant?.id||null"), "Variant ID must be sent to the server");
+  assert.ok(checkoutPayload.includes("quantity:item.qty"), "Quantity must be sent to the server");
+  assert.ok(checkoutPayload.includes("p_shipping_method_id:"), "Shipping method ID must be sent to the server");
+  assert.ok(!/unit_price|unitPrice|p_subtotal|p_total|p_discount/.test(checkoutPayload), "Client-calculated prices or totals must never be authoritative");
+  assert.ok(store.includes("p_coupon_code:applied?.code||null"), "Only the coupon code should be submitted; the server recalculates the discount");
+});
