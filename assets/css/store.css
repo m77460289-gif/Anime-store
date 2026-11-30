@@ -2317,3 +2317,8 @@ body.admin-menu-open{overflow:hidden}
 .footer-main a.footer-heading{font-size:12px;font-weight:800;margin-bottom:9px;color:inherit}
 .footer-main button.footer-heading{font-size:12px;font-weight:800;margin-bottom:9px;color:inherit;text-align:right}
 .footer-main a:focus-visible,.footer-main button:focus-visible{outline:2px solid #a78bfa;outline-offset:4px;border-radius:4px}
+
+
+/* Products without an uploaded image */
+.product-image-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;text-decoration:none;color:#aaa1bf;background:linear-gradient(145deg,#28243a,#1c1a29);font-size:12px;font-weight:600}
+.product-image-placeholder span{padding:10px 15px;border:1px dashed #81749e88;border-radius:12px}
