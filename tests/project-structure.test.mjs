@@ -85,3 +85,17 @@ test("admin entrypoint contains the isolated admin workspace frame", () => {
   assert.ok(read("admin/index.html").includes('<iframe class="admin-frame"'));
   assert.ok(read("admin/index.html").includes('id="adminFrame"'));
 });
+
+test("product image URLs reject unsafe protocols in storefront, detail, and admin views", () => {
+  const store = read("assets/js/store.js");
+  const detail = read("assets/js/product.js");
+  const admin = read("assets/js/admin.js");
+  for (const source of [store, detail, admin]) {
+    assert.ok(source.includes("safeImageUrl"), "Image URL validation helper is missing");
+    assert.ok(source.includes('"http:", "https:"'), "Image URL protocol allowlist is missing");
+  }
+  assert.ok(store.includes("if(imageInput&&!safeImageUrl(imageInput))"), "Admin product image input is not validated before save");
+  assert.ok(store.includes("safeImageUrl(p.imageUrl)"), "Storefront/cart image rendering bypasses URL validation");
+  assert.ok(detail.includes("safeImageUrl(product.imageUrl)"), "Product detail image rendering bypasses URL validation");
+  assert.ok(admin.includes("safeImageUrl(product.imageUrl)"), "Admin product image rendering bypasses URL validation");
+});
