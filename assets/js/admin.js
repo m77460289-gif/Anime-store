@@ -316,7 +316,7 @@
     const customers = users.filter(user => user.role !== "ADMIN");
     const pending = orders.filter(order => order.status === "PENDING").length;
     const collectedRevenue = orders
-      .filter(order => order.status !== "CANCELLED" && ["paid","partially_refunded"].includes(order.paymentStatus))
+      .filter(order => ["PROCESSING","SHIPPED","COMPLETED","PARTIALLY_RETURNED","RETURNED"].includes(order.status) && ["paid","partially_refunded"].includes(order.paymentStatus))
       .reduce((sum, order) => sum + Math.max(0,Number(order.totalToman || 0)-Number(order.refundedAmountToman || 0)), 0);
     $("#adminStats").innerHTML = [
       ["محصولات فعال", number(activeProducts.length), "▦"],
@@ -491,7 +491,7 @@ function renderReports(products, orders, users) {
       return Number.isFinite(time) && time >= cutoff && time <= now;
     });
     const validOrders = inRange.filter(order => order.status !== "CANCELLED");
-    const paidOrders = validOrders.filter(order => ["paid","partially_refunded"].includes(order.paymentStatus));
+    const paidOrders = validOrders.filter(order => ["PROCESSING","SHIPPED","COMPLETED","PARTIALLY_RETURNED","RETURNED"].includes(order.status) && ["paid","partially_refunded"].includes(order.paymentStatus));
     const revenue = paidOrders.reduce((sum, order) => sum + Math.max(0,(Number(order.totalToman) || 0)-(Number(order.refundedAmountToman) || 0)), 0);
     const quantities = new Map();
     paidOrders.forEach(order => (Array.isArray(order.items) ? order.items : []).forEach(item => {
