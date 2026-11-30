@@ -58,6 +58,7 @@ node --check assets/js/coupons.js
 node --check assets/js/product.js
 node --check scripts/audit-site.mjs
 node scripts/audit-site.mjs
+node --test
 ~~~~
 
 اسکریپت audit ارجاع‌های محلی src و href در HTML و url() در CSS را بررسی می‌کند. این اسکریپت رفتار تعاملی، پاسخ دیتابیس یا امنیت را آزمایش نمی‌کند.

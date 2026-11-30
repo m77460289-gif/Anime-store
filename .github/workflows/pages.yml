@@ -33,6 +33,7 @@ jobs:
           node --check assets/js/product.js
           node --check scripts/audit-site.mjs
           node scripts/audit-site.mjs
+          node --test
       - name: Prepare static website
         run: |
           mkdir -p dist

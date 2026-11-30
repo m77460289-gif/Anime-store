@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relativePath) => readFileSync(path.join(root, relativePath), "utf8");
+
+const storefrontPages = [
+  "index.html",
+  "products.html",
+  "about.html",
+  "contact.html",
+  "favorites.html"
+];
+
+const publishedPages = [...storefrontPages, "product.html", "admin/index.html"];
+
+test("published HTML entrypoints exist", () => {
+  for (const page of publishedPages) {
+    assert.equal(existsSync(path.join(root, page)), true, "Missing page: " + page);
+  }
+});
+
+test("published pages declare Persian right-to-left layout", () => {
+  for (const page of publishedPages) {
+    assert.ok(read(page).includes('<html lang="fa" dir="rtl">'), "Invalid document language or direction: " + page);
+  }
+});
+
+test("storefront admin navigation uses the admin directory route", () => {
+  for (const page of storefrontPages) {
+    const html = read(page);
+    const idPosition = html.indexOf('id="adminNav"');
+    assert.ok(idPosition >= 0, "Admin navigation link is missing: " + page);
+    const tagStart = html.lastIndexOf("<a", idPosition);
+    const tagEnd = html.indexOf(">", idPosition);
+    const anchor = html.slice(tagStart, tagEnd + 1);
+    assert.ok(anchor.includes('href="admin/"'), "Unexpected admin route in " + page);
+  }
+});
+
+test("Supabase SDK and dependent scripts load in the required order", () => {
+  const requiredScripts = [
+    "cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js",
+    "assets/js/supabase-client.js",
+    "assets/js/store.js",
+    "assets/js/admin.js",
+    "assets/js/coupons.js"
+  ];
+  for (const page of storefrontPages) {
+    const html = read(page);
+    const positions = requiredScripts.map((src) => html.indexOf(src));
+    assert.ok(positions.every((position) => position >= 0), "A required script is missing from " + page);
+    assert.deepEqual(positions, [...positions].sort((a,b) => a-b), "Script dependency order is invalid in " + page);
+  }
+});
+
+test("support form matches its authenticated submission behavior", () => {
+  const storeScript = read("assets/js/store.js");
+  assert.ok(storeScript.includes("if(!current||!client)"));
+  assert.ok(storeScript.includes('from("support_messages").insert'));
+  for (const page of storefrontPages) {
+    const html = read(page);
+    assert.ok(html.includes("برای ارسال پیام باید وارد حساب کاربری شوی؛ نام و ایمیل از اطلاعات حساب ثبت می‌شوند."));
+    assert.ok(!html.includes("در نسخهٔ نمایشی در همین مرورگر ذخیره می‌شود."));
+    const formStart = html.indexOf('<form class="contact-form" id="contactForm">');
+    const formEnd = html.indexOf("</form>", formStart);
+    assert.ok(formStart >= 0 && formEnd > formStart, "Support form is missing: " + page);
+    const form = html.slice(formStart, formEnd);
+    assert.ok(form.includes('name="subject"'));
+    assert.ok(form.includes('name="message"'));
+    assert.ok(!form.includes('name="name"'));
+    assert.ok(!form.includes('name="email"'));
+  }
+});
+
+test("order and coupon forms retain their expected RPC contracts", () => {
+  assert.ok(read("assets/js/store.js").includes('rpc("place_order"'));
+  assert.ok(read("assets/js/coupons.js").includes('rpc("validate_coupon"'));
+});
+
+test("admin entrypoint contains the isolated admin workspace frame", () => {
+  assert.ok(read("admin/index.html").includes('<iframe class="admin-frame"'));
+  assert.ok(read("admin/index.html").includes('id="adminFrame"'));
+});

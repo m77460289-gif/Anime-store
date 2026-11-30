@@ -123,9 +123,10 @@ On every push to main, GitHub Actions:
 1. Uses Node.js 22.
 2. Runs node --check on the JavaScript files.
 3. Runs scripts/audit-site.mjs to validate local HTML and CSS references.
-4. Builds the static deployment directory and publishes it to GitHub Pages.
+4. Runs the built-in structural regression checks with node --test.
+5. Builds the static deployment directory and publishes it to GitHub Pages.
 
-These checks are not unit, integration, security, or end-to-end purchase tests. See the [Roadmap](docs/ROADMAP.md).
+The new tests currently cover page structure, admin routing, script loading order, and selected frontend-to-database contracts. They are not business-logic unit tests, security tests, or end-to-end purchase tests. See the [Roadmap](docs/ROADMAP.md).
 
 ## Current limitations
 

@@ -31,6 +31,7 @@ node --check assets/js/coupons.js
 node --check assets/js/product.js
 node --check scripts/audit-site.mjs
 node scripts/audit-site.mjs
+node --test
 ~~~~
 
 این فرمان‌ها همان بررسی‌های اصلی موجود در گردش‌کار GitHub Actions هستند. آن‌ها جای تست تعامل واقعی کاربر را نمی‌گیرند.
