@@ -69,6 +69,7 @@
 | 20261130132547 | restrict_customer_insert_columns |
 | 20261130133119 | restrict_trigger_function_execution |
 | 20261130133246 | allow_cleanup_of_unlinked_return_evidence |
+| 20261130133941 | add_missing_foreign_key_indexes |
 
 فایل‌های موجود در Git:
 - `20261129101329_restrict_profile_update_columns.sql`
@@ -113,6 +114,6 @@ Migration سوم مجوز INSERT نقش authenticated را در سه جدول `r
 - `support_messages.user_id`
 
 Migration عملیاتی و فایل متناظر در Git:
-`20261130140000_add_missing_foreign_key_indexes.sql`
+`20261130133941_add_missing_foreign_key_indexes.sql`
 
 Indexها برای بهبود بررسی ارجاع‌های کلید خارجی هنگام حذف/تغییر رکوردهای والد و برخی Joinها اضافه شده‌اند. با توجه به اندازهٔ فعلی کوچک جداول، انتظار بهبود محسوس زمان پاسخ در حال حاضر مطرح نیست؛ هدف اصلی جلوگیری از اسکن کامل جدول‌ها با رشد داده است. تصمیمی دربارهٔ حذف Indexهای کم‌استفاده گرفته نشده است.
