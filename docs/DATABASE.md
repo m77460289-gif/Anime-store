@@ -136,3 +136,32 @@ Indexها برای بهبود بررسی ارجاع‌های کلید خارجی
 Migration `20261130141644_restrict_public_api_table_privileges.sql` دسترسی نقش anon را به SELECT روی پنج جدول عمومی موردنیاز فروشگاه محدود می‌کند: categories، products، product_variants، reviews و shipping_methods. نقش anon روی سایر جدول‌های public هیچ مجوز جدولی ندارد. مجوز INSERT مستقیم authenticated روی profiles حذف شده و ساخت پروفایل از Trigger ثبت‌نام باقی است. همچنین مجوزهای TRUNCATE، REFERENCES و TRIGGER برای نقش‌های عمومی/احراز هویت‌شده حذف و Default Privileges مالک postgres برای جدول‌ها، Sequenceها و توابع جدید به حالت fail-closed تغییر داده شد.
 
 پس از این Migration، شمار تاریخچه دیتابیس ۱۹ و شمار فایل‌های موجود در Git برابر ۹ است؛ ۱۰ Migration تاریخی هنوز در ریپازیتوری موجود نیستند. این دو Migration جدید به اختلاف تاریخی اضافه نمی‌شوند، چون فایل و نسخه ثبت‌شدهٔ هر دو در Git وجود دارد.
+
+## ممیزی RLS، چرخهٔ مرجوعی و Storage خصوصی — ۳۰ نوامبر ۲۰۲۶
+
+### جداول سفارش و مرجوعی
+
+- return_requests: Policy ایجاد برای authenticated شرط auth.uid() = user_id دارد؛ Policy خواندن فقط مالک درخواست یا مدیر را می‌پذیرد؛ Policy UPDATE فقط is_admin() را می‌پذیرد. Policy حذف مشتری وجود ندارد.
+- Trigger validate_return_request_before_insert تعلق سفارش به کاربر، تعلق آیتم به سفارش، لغونشدن سفارش و quantity <= order_items.quantity را کنترل می‌کند.
+- مجوز INSERT authenticated در سطح ستون‌ها به داده‌های فرم محدود شده است. ستون‌های status، admin_note، refund_amount و refunded_at برای INSERT مشتری مجوز ندارند. UPDATE سطح جدول برای authenticated وجود دارد، اما RLS فقط مدیر را عبور می‌دهد.
+- orders و order_items: مشتری فقط سفارش‌های خود و آیتم‌های همان سفارش را می‌خواند؛ Policy مدیریتی ALL به is_admin() محدود است. inventory_movements فقط Policy خواندن مدیر دارد. این نتیجه از کاتالوگ Policy و مجوزهای عملیاتی به دست آمده و هنوز جایگزین تست HTTP دو حساب مستقل نیست.
+
+### Bucketهای Storage
+
+| Bucket | عمومی | سقف | MIME مجاز |
+|---|---:|---:|---|
+| niga-products | بله | ۵ MB | JPEG, PNG, WebP, AVIF |
+| niga-return-evidence | خیر | ۵ MB | JPEG, PNG, WebP |
+
+- شواهد مرجوعی فقط در پوشه UID صاحب حساب قابل آپلود است؛ خواندن برای مالک پوشه یا مدیر مجاز است.
+- مشتری فقط می‌تواند فایل بدون رکورد مرجوعی را از پوشه خودش حذف کند. فایل متصل به درخواست ثبت‌شده قابل حذف توسط مشتری نیست.
+- پنل مدیر برای مشاهده مدرک از Signed URL با اعتبار ۳۰۰ ثانیه استفاده می‌کند.
+- در صورت شکست ثبت درخواست، کد فرانت‌اند حذف فایل آپلودشده را تلاش می‌کند؛ Policy دیتابیس حذف را به فایل یتیم محدود می‌کند.
+
+### Trigger بازپرداخت و یافتهٔ باز
+
+apply_return_request_refund() یک Trigger Function از نوع SECURITY DEFINER با search_path خالی است. اجرای مستقیم از نقش‌های عمومی لغو شده و بدنه تابع قبل از محاسبه مالی، auth.uid() و is_admin() را بررسی می‌کند. تابع سفارش و آیتم را قفل می‌کند، تعداد مرجوعی تأییدشده را جمع می‌زند، مبلغ تخفیف تخصیص‌یافته را کسر می‌کند و بازپرداخت را به مانده مبلغ سفارش محدود می‌کند.
+
+**یافتهٔ اصلاح‌نشده:** تابع فعلی سفارش‌های cancelled و returned را رد می‌کند، اما payment_status را برای تأیید بازپرداخت به paid یا partially_refunded محدود نمی‌کند. تأیید درخواست برای سفارش unpaid می‌تواند وضعیت مالی داخلی را اشتباه به partially_refunded تغییر دهد. وضعیت فعلی سفارش‌ها در زمان ممیزی: چهار delivered/paid و یک returned/partially_refunded؛ هیچ سفارش پرداخت‌نشده‌ای در داده موجود مشاهده نشد. پیش از بستن این بخش باید تابع با Migration مستقل اصلاح و سناریوی پرداخت‌نشده در تراکنش آزمایشی رد شود.
+
+تست HTTP با نشست واقعی مشتری/مدیر و آزمون Signed URL از نشست مشتری هنوز انجام نشده است.
