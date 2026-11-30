@@ -2311,3 +2311,9 @@ body.admin-menu-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .admin-menu-overlay,.admin-side-menu,.admin-menu-toggle,.admin-menu-item{transition:none}
 }
+
+
+/* Footer navigation headings and keyboard focus */
+.footer-main a.footer-heading{font-size:12px;font-weight:800;margin-bottom:9px;color:inherit}
+.footer-main button.footer-heading{font-size:12px;font-weight:800;margin-bottom:9px;color:inherit;text-align:right}
+.footer-main a:focus-visible,.footer-main button:focus-visible{outline:2px solid #a78bfa;outline-offset:4px;border-radius:4px}
