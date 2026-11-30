@@ -163,6 +163,15 @@ test("dynamic product identifiers are escaped in generated HTML attributes", () 
     assert.ok(store.includes(attribute), "Product identifier attribute is not escaped: " + attribute);
   }
 });
+test("admin access checks cannot restore a session after a newer auth event", () => {
+  const adminPage = read("admin/index.html");
+  assert.ok(adminPage.includes("let adminAuthVersion=0"), "Admin auth event version is missing");
+  assert.ok(adminPage.includes("expectedVersion!==adminAuthVersion"), "Stale admin profile lookups must not update the cache");
+  assert.ok(adminPage.includes("if(version!==adminAuthVersion)return"), "Initial admin session checks must ignore stale results");
+  assert.ok(adminPage.includes('["INITIAL_SESSION","SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"]'), "Admin page must synchronize cross-tab auth changes");
+  assert.ok(adminPage.includes('if(event==="SIGNED_OUT")'), "Admin sign-out events must immediately hide the panel");
+});
+
 test("auth state changes are synchronized and stale profile lookups are ignored", () => {
   const store = read("assets/js/store.js");
   assert.ok(store.includes("client.auth.onAuthStateChange("), "Cross-tab auth changes must update the active UI");
