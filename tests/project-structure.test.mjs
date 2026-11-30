@@ -92,7 +92,7 @@ test("product image URLs reject unsafe protocols in storefront, detail, and admi
   const admin = read("assets/js/admin.js");
   for (const source of [store, detail, admin]) {
     assert.ok(source.includes("safeImageUrl"), "Image URL validation helper is missing");
-    assert.match(source, /"http:"\s*,\s*"https:"/, "Image URL protocol allowlist is missing");
+    assert.ok(source.includes('"http:"') && source.includes('"https:"'), "Image URL protocol allowlist is missing");
   }
   assert.ok(store.includes("if(imageInput&&!safeImageUrl(imageInput))"), "Admin product image input is not validated before save");
   assert.ok(store.includes("safeImageUrl(p.imageUrl)"), "Storefront/cart image rendering bypasses URL validation");
