@@ -50,7 +50,7 @@
 
 ## وضعیت نسخه‌بندی Schema
 
-تاریخچهٔ دیتابیس عملیاتی ۱۲ Migration ثبت‌شده دارد؛ اما ریپازیتوری فقط دو فایل Migration دارد:
+تاریخچهٔ دیتابیس عملیاتی ۱۳ Migration ثبت‌شده دارد؛ اما ریپازیتوری فقط سه فایل Migration دارد:
 
 | نسخه | نام Migration |
 |---|---|
@@ -66,14 +66,18 @@
 | 20261129154433 | customer_loyalty_and_marketing |
 | 20261129175938 | fix_variant_stock_restore_on_order_cancel |
 | 20261130125556 | restrict_return_refund_trigger_execution |
+| 20261130132547 | restrict_customer_insert_columns |
 
 فایل‌های موجود در Git:
 - `20261129101329_restrict_profile_update_columns.sql`
 - `20261130125556_restrict_return_refund_trigger_execution.sql`
+- `20261130132547_restrict_customer_insert_columns.sql`
 
 بنابراین ۱۰ Migration ثبت‌شدهٔ دیگر در Git موجود نیستند و Schema پایه نیز هنوز به‌صورت یک مجموعهٔ کامل قابل بازسازی نسخه‌بندی نشده است. این اختلاف به‌عنوان **Migration drift** ثبت می‌شود و باید پیش از اجرای `db reset` یا استقرار خودکار Schema برطرف شود.
 
 Migration دوم دسترسی مستقیم API به تابع تریگر `apply_return_request_refund()` را برای `PUBLIC`، `anon` و `authenticated` می‌بندد؛ خود Trigger همچنان به تابع متصل است.
+
+Migration سوم مجوز INSERT نقش authenticated را در سه جدول `return_requests`، `support_messages` و `reviews` به ستون‌هایی که فرم‌های مشتری واقعاً می‌فرستند محدود می‌کند. ستون‌های مدیریتی و حسابداری از INSERT مشتری حذف شده‌اند. دسترسی INSERT برای anon روی این سه جدول نیز لغو شده است. بررسی `has_column_privilege` در دیتابیس تأیید کرد ستون‌های حساس مانند `status`، `admin_note`، `refund_amount`، `refunded_at` و وضعیت پیام پشتیبانی برای INSERT توسط authenticated قابل نوشتن نیستند.
 
 ## اقدام لازم برای بازتولیدپذیری
 
