@@ -150,3 +150,21 @@ test("admin recent order status is escaped before HTML rendering", () => {
     "Order status fallback must be HTML-escaped before rendering"
   );
 });
+
+test("dynamic product identifiers are escaped in generated HTML attributes", () => {
+  const store = read("assets/js/store.js");
+  for (const attribute of [
+    'data-product-card="\' +esc(p.id)+ '"',
+    'data-favorite="\'+esc(p.id)+\'"',
+    'data-review-form="\'+esc(p.id)+\'"',
+    'data-edit-product="\'+esc(p.id)+\'"',
+    'data-delete-product="\'+esc(p.id)+\'"'
+  ]) {
+    assert.ok(store.includes(attribute), "Product identifier attribute is not escaped: " + attribute);
+  }
+});
+
+test("admin status fallback is escaped before HTML rendering", () => {
+  const admin = read("assets/js/admin.js");
+  assert.ok(admin.includes('${esc(statusText(order.status))}'));
+});
