@@ -183,4 +183,6 @@ test("auth state changes are synchronized and stale profile lookups are ignored"
   assert.ok(store.includes("initialAuthVersion===authEventVersion"), "Initial session failures must not clear a newer authenticated session");
   assert.ok(store.includes("await setAuthenticatedUser(data.user,version)"), "Interactive sign-in must guard profile lookup against newer auth events");
   assert.ok(store.includes("if(version!==authEventVersion)return"), "Interactive sign-in must ignore stale profile lookup results");
+  assert.ok(store.includes("if(current?.id!==userId)return"), "Account-scoped reads and writes must ignore responses after an account switch");
+  assert.ok(store.includes('.eq("id",userId).select("id,full_name,phone").single()'), "Profile updates must target the captured account ID");
 });
