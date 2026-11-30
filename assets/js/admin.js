@@ -12,9 +12,9 @@
   };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-  const safeImageUrl = value => { const raw = String(value ?? "").trim(); if (!raw) return ""; try { const parsed = new URL(raw, location.href); if (!["http:", "https:"].includes(parsed.protocol)) return ""; return /^[a-z][a-z\d+.-]*:/i.test(raw) || raw.startsWith("//") ? parsed.href : raw; } catch { return ""; } };
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
+  const safeImageUrl = value => { const raw = String(value ?? "").trim(); if (!raw) return ""; try { const parsed = new URL(raw, location.href); if (!["http:", "https:"].includes(parsed.protocol)) return ""; return /^[a-z][a-z\d+.-]*:/i.test(raw) || raw.startsWith("//") ? parsed.href : raw; } catch { return ""; } };
   const money = value => new Intl.NumberFormat("fa-IR").format(Number(value) || 0) + " تومان";
   const number = value => new Intl.NumberFormat("fa-IR").format(Number(value) || 0);
   const statusText = status => ({
