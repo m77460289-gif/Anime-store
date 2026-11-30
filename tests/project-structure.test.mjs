@@ -108,6 +108,18 @@ test("inventory RPC preserves NULL as unlimited stock", () => {
   assert.ok(migration.indexOf("IF v_before IS NULL THEN") < migration.indexOf("IF p_movement_type = 'inbound' THEN"), "Unlimited stock must be rejected before inventory arithmetic");
 });
 
+test("anonymous Data API access is limited to the public storefront read model", () => {
+  const migration = read("supabase/migrations/20261130141644_restrict_public_api_table_privileges.sql");
+  assert.ok(migration.includes("REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon"));
+  for (const table of ["categories", "products", "product_variants", "reviews", "shipping_methods"]) {
+    assert.ok(migration.includes("public." + table), "Public read grant is missing: " + table);
+  }
+  assert.ok(migration.includes("REVOKE INSERT ON TABLE public.profiles FROM authenticated"));
+  assert.ok(migration.includes("REVOKE ALL ON TABLES FROM anon, authenticated"));
+  assert.ok(migration.includes("REVOKE ALL ON SEQUENCES FROM anon, authenticated"));
+  assert.ok(migration.includes("REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated"));
+});
+
 test("order fulfillment status never changes payment status automatically", () => {
   const migration = read("supabase/migrations/20261130141220_remove_automatic_order_payment_transitions.sql");
   const store = read("assets/js/store.js");
