@@ -1,6 +1,6 @@
 # نقشهٔ داده‌ها و قراردادهای Supabase
 
-این سند بر اساس فراخوانی‌های موجود در کد سمت کاربر تهیه شده است. فهرست زیر جایگزین Schema کامل PostgreSQL، تعریف Constraintها یا Migration اجرایی نیست.
+این سند بر اساس فراخوانی‌های موجود در کد سمت کاربر و ممیزی فقط‌خواندنی دیتابیس عملیاتی تهیه شده است. این سند جایگزین Schema کامل PostgreSQL یا Migration اجرایی نیست.
 
 ## دامنه‌های دادهٔ شناخته‌شده
 
@@ -38,18 +38,42 @@
 
 سیاست‌های دسترسی هر Bucket باید جداگانه در Supabase بررسی شوند. عمومی‌بودن تصویر محصول نباید به عمومی‌شدن مدارک مرجوعی منجر شود.
 
+## ممیزی فقط‌خواندنی Schema — ۳۰ نوامبر ۲۰۲۶
+
+خروجی کاتالوگ PostgreSQL در پروژهٔ عملیاتی:
+- ۱۷ جدول در schema عمومی
+- ۱۷۳ ستون
+- ۱۷ تابع در schema عمومی
+- ۱۴ Trigger غیرسیستمی
+- ۳۳ Policy ثبت‌شده در schema عمومی
+- RLS روی هر ۱۷ جدول فعال است؛ فعال‌بودن RLS به‌تنهایی صحت Policyها را اثبات نمی‌کند.
+
 ## وضعیت نسخه‌بندی Schema
 
-در تاریخ ۳۰ نوامبر ۲۰۲۶، تاریخچهٔ دیتابیس عملیاتی ۱۲ Migration ثبت‌شده دارد؛ اما ریپازیتوری فقط دو فایل Migration دارد:
+تاریخچهٔ دیتابیس عملیاتی ۱۲ Migration ثبت‌شده دارد؛ اما ریپازیتوری فقط دو فایل Migration دارد:
 
+| نسخه | نام Migration |
+|---|---|
+| 20261129101329 | restrict_profile_update_columns |
+| 20261129103003 | add_order_shipping_tracking |
+| 20261129141247 | create_product_variants |
+| 20261129141422 | support_variant_orders_and_stock |
+| 20261129150723 | create_return_exchange_workflow |
+| 20261129152028 | warehouse_inventory_management |
+| 20261129152158 | allow_historical_inventory_after_item_deletion |
+| 20261129152325 | refine_inventory_movement_tracking |
+| 20261129152421 | index_inventory_movement_actor |
+| 20261129154433 | customer_loyalty_and_marketing |
+| 20261129175938 | fix_variant_stock_restore_on_order_cancel |
+| 20261130125556 | restrict_return_refund_trigger_execution |
+
+فایل‌های موجود در Git:
 - `20261129101329_restrict_profile_update_columns.sql`
 - `20261130125556_restrict_return_refund_trigger_execution.sql`
 
 بنابراین ۱۰ Migration ثبت‌شدهٔ دیگر در Git موجود نیستند و Schema پایه نیز هنوز به‌صورت یک مجموعهٔ کامل قابل بازسازی نسخه‌بندی نشده است. این اختلاف به‌عنوان **Migration drift** ثبت می‌شود و باید پیش از اجرای `db reset` یا استقرار خودکار Schema برطرف شود.
 
 Migration دوم دسترسی مستقیم API به تابع تریگر `apply_return_request_refund()` را برای `PUBLIC`، `anon` و `authenticated` می‌بندد؛ خود Trigger همچنان به تابع متصل است.
-
-ساختار پایهٔ تمام جدول‌ها، توابع، Triggerها، Constraintها، Policyها و Bucketها هنوز به‌طور کامل در ریپازیتوری نسخه‌بندی نشده است.
 
 ## اقدام لازم برای بازتولیدپذیری
 
