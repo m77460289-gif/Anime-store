@@ -21,6 +21,8 @@
     PROCESSING: "در حال آماده‌سازی",
     SHIPPED: "ارسال شده",
     COMPLETED: "تکمیل شده",
+    PARTIALLY_RETURNED: "مرجوعی جزئی",
+    RETURNED: "مرجوع شده",
     CANCELLED: "لغو شده"
   }[status] || status || "نامشخص");
 
@@ -314,8 +316,8 @@
     const customers = users.filter(user => user.role !== "ADMIN");
     const pending = orders.filter(order => order.status === "PENDING").length;
     const collectedRevenue = orders
-      .filter(order => order.status !== "CANCELLED" && order.paymentStatus === "paid")
-      .reduce((sum, order) => sum + Number(order.totalToman || 0), 0);
+      .filter(order => order.status !== "CANCELLED" && ["paid","partially_refunded"].includes(order.paymentStatus))
+      .reduce((sum, order) => sum + Math.max(0,Number(order.totalToman || 0)-Number(order.refundedAmountToman || 0)), 0);
     $("#adminStats").innerHTML = [
       ["محصولات فعال", number(activeProducts.length), "▦"],
       ["کل سفارش‌ها", number(orders.length), "▤"],
@@ -386,9 +388,9 @@
     const config = settings || {silver_threshold_toman:2000000,gold_threshold_toman:5000000,platinum_threshold_toman:10000000};
     const tierNames = {bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"};
     const spendByUser = new Map();
-    orders.filter(order => order.status === "COMPLETED" && order.paymentStatus === "paid").forEach(order => {
+    orders.filter(order => ["COMPLETED","PARTIALLY_RETURNED"].includes(order.status) && ["paid","partially_refunded"].includes(order.paymentStatus)).forEach(order => {
       const key = String(order.userEmail || "");
-      spendByUser.set(key, (spendByUser.get(key) || 0) + Math.max(0, Number(order.subtotalToman || 0) - Number(order.discountToman || 0)));
+      spendByUser.set(key, (spendByUser.get(key) || 0) + Math.max(0, Number(order.subtotalToman || 0) - Number(order.discountToman || 0) - Number(order.refundedAmountToman || 0)));
     });
     $("#adminUsers").innerHTML = customers.length ? '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>نام مشتری</th><th>شماره تماس</th><th>شناسه حساب</th><th>تعداد سفارش‌ها</th><th>سطح باشگاه</th><th>امتیاز قابل استفاده</th><th>خرید واجد شرایط</th></tr></thead><tbody>' +
       customers.map(user => {
@@ -416,9 +418,9 @@
     const segmentBox = $("#loyaltySegments");
     const config = settings || {silver_threshold_toman:2000000,gold_threshold_toman:5000000,platinum_threshold_toman:10000000};
     const spendByUser = new Map();
-    orders.filter(order => order.status === "COMPLETED" && order.paymentStatus === "paid").forEach(order => {
+    orders.filter(order => ["COMPLETED","PARTIALLY_RETURNED"].includes(order.status) && ["paid","partially_refunded"].includes(order.paymentStatus)).forEach(order => {
       const key = String(order.userEmail || "");
-      spendByUser.set(key, (spendByUser.get(key) || 0) + Math.max(0, Number(order.subtotalToman || 0) - Number(order.discountToman || 0)));
+      spendByUser.set(key, (spendByUser.get(key) || 0) + Math.max(0, Number(order.subtotalToman || 0) - Number(order.discountToman || 0) - Number(order.refundedAmountToman || 0)));
     });
     const tierNames = {bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"};
     const members = {bronze:[],silver:[],gold:[],platinum:[]};
@@ -443,8 +445,8 @@
       const coupon = Array.isArray(campaign.coupons) ? campaign.coupons[0] : campaign.coupons;
       if (!coupon) return "";
       const attributed = orders.filter(order => String(order.couponId || "") === String(coupon.id));
-      const paidRevenue = attributed.filter(order => order.paymentStatus === "paid" && order.status === "COMPLETED")
-        .reduce((sum, order) => sum + Number(order.totalToman || 0), 0);
+      const paidRevenue = attributed.filter(order => ["paid","partially_refunded"].includes(order.paymentStatus) && ["COMPLETED","PARTIALLY_RETURNED"].includes(order.status))
+        .reduce((sum, order) => sum + Math.max(0,Number(order.totalToman || 0)-Number(order.refundedAmountToman || 0)), 0);
       const audience = {all:"همه مشتریان",bronze:"برنزی",silver:"نقره‌ای",gold:"طلایی",platinum:"پلاتینیوم"}[campaign.audience_tier] || "همه مشتریان";
       const discount = coupon.discount_type === "percent" ? number(coupon.discount_value) + "٪" : money(coupon.discount_value);
       return '<tr><td>' + esc(campaign.name) + '</td><td>' + audience + '</td><td dir="ltr"><b>' + esc(coupon.code) + '</b><small class="campaign-discount">' + discount + '</small></td><td>' + number(attributed.length) + '</td><td>' + money(paidRevenue) + '</td><td>' + (coupon.is_active ? "فعال" : "غیرفعال") + '</td><td><button type="button" data-campaign-toggle="' + esc(coupon.id) + '" data-active="' + String(!!coupon.is_active) + '">' + (coupon.is_active ? "غیرفعال‌سازی" : "فعال‌سازی") + '</button></td></tr>';
@@ -489,8 +491,8 @@ function renderReports(products, orders, users) {
       return Number.isFinite(time) && time >= cutoff && time <= now;
     });
     const validOrders = inRange.filter(order => order.status !== "CANCELLED");
-    const paidOrders = validOrders.filter(order => order.paymentStatus === "paid");
-    const revenue = paidOrders.reduce((sum, order) => sum + (Number(order.totalToman) || 0), 0);
+    const paidOrders = validOrders.filter(order => ["paid","partially_refunded"].includes(order.paymentStatus));
+    const revenue = paidOrders.reduce((sum, order) => sum + Math.max(0,(Number(order.totalToman) || 0)-(Number(order.refundedAmountToman) || 0)), 0);
     const quantities = new Map();
     paidOrders.forEach(order => (Array.isArray(order.items) ? order.items : []).forEach(item => {
       const name = String(item.name || "محصول بدون نام");
@@ -521,12 +523,12 @@ function renderReports(products, orders, users) {
     $("#adminTopProducts").innerHTML = top.length
       ? '<ol class="admin-top-list">'+top.map(([name,qty])=>'<li><span>'+esc(name)+'</span><b>'+number(qty)+' عدد</b></li>').join("")+'</ol>'
       : '<p class="muted">داده‌ای برای نمایش وجود ندارد.</p>';
-    const statuses = ["PENDING", "PROCESSING", "SHIPPED", "COMPLETED", "CANCELLED"];
+    const statuses = ["PENDING", "PROCESSING", "SHIPPED", "COMPLETED", "PARTIALLY_RETURNED", "RETURNED", "CANCELLED"];
     const orderRows = statuses.map(status => {
       const count = inRange.filter(order => order.status === status).length;
       return '<div class="admin-status-row"><span>'+statusText(status)+'</span><b>'+number(count)+'</b></div>';
     }).join("");
-    const paymentStatuses = [["paid","پرداخت‌شده"],["unpaid","پرداخت‌نشده"],["refunded","مستردشده"]];
+    const paymentStatuses = [["paid","پرداخت‌شده"],["partially_refunded","بخشی مسترد شده"],["unpaid","پرداخت‌نشده"],["refunded","مستردشده"]];
     const paymentRows = paymentStatuses.map(([status,label]) => {
       const count = validOrders.filter(order => (order.paymentStatus || "unpaid") === status).length;
       return '<div class="admin-status-row"><span>'+label+'</span><b>'+number(count)+'</b></div>';
@@ -579,7 +581,8 @@ function syncProductCategorySelect(categories) {
       }
       const product=item.order_items||{},order=item.orders||{};
       const variant=Object.entries(product.variant_options||{}).map(([key,value])=>({color:"رنگ",size:"سایز",model:"مدل"}[key]||key)+": "+value).join("، ");
-      return '<article class="admin-return-card" data-return-card="'+esc(item.id)+'"><header><b>سفارش #'+number(order.order_number||0)+' · '+esc(order.customer_name||"مشتری")+'</b><span>'+esc(item.request_type==="exchange"?"تعویض":"مرجوعی")+'</span></header><p><strong>'+esc(product.product_name||"کالا")+'</strong>'+(variant?' · '+esc(variant):"")+' · تعداد: '+number(item.quantity)+'</p><p>دلیل: '+esc(item.reason)+'</p>'+(item.details?'<p>توضیحات مشتری: '+esc(item.details)+'</p>':"")+(evidence?'<p>'+evidence+'</p>':"")+'<small>ثبت درخواست: '+esc(new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))+'</small><label>وضعیت درخواست<select data-return-status>'+Object.entries(statusLabels).map(([value,label])=>'<option value="'+value+'" '+(item.status===value?"selected":"")+'>'+label+'</option>').join("")+'</select></label><label>پاسخ مدیر<textarea data-return-note rows="2" maxlength="1000" placeholder="توضیح برای مشتری">'+esc(item.admin_note||"")+'</textarea></label><button type="button" class="button button-primary" data-return-save="'+esc(item.id)+'">ذخیره وضعیت و پاسخ</button></article>';
+      const refundSummary=item.refunded_at?'<p class="admin-return-refund">مبلغ مستردشده: <b>'+money(item.refund_amount)+'</b></p>':"";
+      return '<article class="admin-return-card" data-return-card="'+esc(item.id)+'"><header><b>سفارش #'+number(order.order_number||0)+' · '+esc(order.customer_name||"مشتری")+'</b><span>'+esc(item.request_type==="exchange"?"تعویض":"مرجوعی")+'</span></header><p><strong>'+esc(product.product_name||"کالا")+'</strong>'+(variant?' · '+esc(variant):"")+' · تعداد: '+number(item.quantity)+'</p>'+refundSummary+'<p>دلیل: '+esc(item.reason)+'</p>'+(item.details?'<p>توضیحات مشتری: '+esc(item.details)+'</p>':"")+(evidence?'<p>'+evidence+'</p>':"")+'<small>ثبت درخواست: '+esc(new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.created_at)))+'</small><label>وضعیت درخواست<select data-return-status>'+Object.entries(statusLabels).map(([value,label])=>'<option value="'+value+'" '+(item.status===value?"selected":"")+'>'+label+'</option>').join("")+'</select></label><label>پاسخ مدیر<textarea data-return-note rows="2" maxlength="1000" placeholder="توضیح برای مشتری">'+esc(item.admin_note||"")+'</textarea></label><button type="button" class="button button-primary" data-return-save="'+esc(item.id)+'">ذخیره وضعیت و پاسخ</button></article>';
     }));
     target.innerHTML=cards.length?cards.join(""):'<p class="muted">هنوز درخواست مرجوعی یا تعویضی ثبت نشده است.</p>';
   }
@@ -734,14 +737,14 @@ function syncProductCategorySelect(categories) {
           client.from("reviews").select("id,product_id,user_id,rating,comment,is_approved,created_at").order("created_at",{ascending:false}),
           client.from("categories").select("id,name,slug,is_active,sort_order").order("sort_order",{ascending:true}).order("name",{ascending:true}),
           client.from("shipping_methods").select("id,name,price,description,tracking_url_template,is_active,sort_order").order("sort_order").order("name"),
-          client.from("return_requests").select("id,order_id,order_item_id,user_id,request_type,quantity,reason,details,status,admin_note,evidence_path,created_at,orders(order_number,customer_name,customer_phone),order_items(product_name,variant_options,unit_price)").order("created_at",{ascending:false}),
+          client.from("return_requests").select("id,order_id,order_item_id,user_id,request_type,quantity,reason,details,status,admin_note,evidence_path,refund_amount,refunded_at,created_at,orders(order_number,customer_name,customer_phone),order_items(product_name,variant_options,unit_price)").order("created_at",{ascending:false}),
           client.from("products").select("id,name,stock,is_active,low_stock_threshold").order("name",{ascending:true}),
           client.from("product_variants").select("id,product_id,sku,options,stock,is_active,low_stock_threshold,products(name)").order("created_at",{ascending:false}),
           client.from("inventory_movements").select("id,item_type,item_name,variant_options,movement_type,quantity_delta,stock_before,stock_after,reason,note,order_id,created_at").order("created_at",{ascending:false}).limit(50),
           client.from("loyalty_wallets").select("user_id,points_balance,lifetime_earned"),
           client.from("loyalty_settings").select("id,is_enabled,toman_per_point,reward_toman_per_point,minimum_redeem_points,silver_threshold_toman,gold_threshold_toman,platinum_threshold_toman").eq("id",1).single(),
           client.from("marketing_campaigns").select("id,name,audience_tier,created_at,coupons(id,code,discount_type,discount_value,minimum_order,max_uses,used_count,expires_at,is_active)").order("created_at",{ascending:false}),
-          client.from("orders").select("id,user_id,order_number,status,payment_status,subtotal,discount_amount,total,coupon_id,created_at,order_items(product_name,quantity)").not("user_id","is",null)
+          client.from("orders").select("id,user_id,order_number,status,payment_status,subtotal,discount_amount,total,refunded_amount,coupon_id,created_at,order_items(product_name,quantity)").not("user_id","is",null)
         ]);
         if (profileResult.error) throw profileResult.error;
         if (messageResult.error) throw messageResult.error;
@@ -778,7 +781,7 @@ function syncProductCategorySelect(categories) {
     if (sequence !== renderSequence) return;
     const mapOrderStatus = status => ({
       pending:"PENDING",confirmed:"PROCESSING",processing:"PROCESSING",
-      shipped:"SHIPPED",delivered:"COMPLETED",cancelled:"CANCELLED"
+      shipped:"SHIPPED",delivered:"COMPLETED",partially_returned:"PARTIALLY_RETURNED",returned:"RETURNED",cancelled:"CANCELLED"
     })[status] || "PENDING";
     const reliableLoyaltyOrders = loyaltyOrderRows.map(order => ({
       userEmail:order.user_id,
@@ -787,6 +790,7 @@ function syncProductCategorySelect(categories) {
       subtotalToman:Number(order.subtotal) || 0,
       discountToman:Number(order.discount_amount) || 0,
       totalToman:Number(order.total) || 0,
+      refundedAmountToman:Number(order.refunded_amount) || 0,
       couponId:order.coupon_id || null
     }));
     const reliableReportOrders = loyaltyOrderRows.map(order => ({
@@ -797,6 +801,7 @@ function syncProductCategorySelect(categories) {
       subtotalToman:Number(order.subtotal) || 0,
       discountToman:Number(order.discount_amount) || 0,
       totalToman:Number(order.total) || 0,
+      refundedAmountToman:Number(order.refunded_amount) || 0,
       createdAt:order.created_at,
       items:(order.order_items || []).map(item => ({
         name:item.product_name || "محصول بدون نام",
