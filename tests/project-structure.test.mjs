@@ -211,3 +211,13 @@ test("return refund trigger rejects unpaid orders before financial accounting", 
   assert.ok(migration.includes("payment_status IS NULL"), "Null payment status must also be rejected");
   assert.ok(migration.includes("برای سفارش پرداخت‌نشده امکان ثبت بازپرداخت وجود ندارد"), "Rejected unpaid refunds must return a clear database error");
 });
+
+
+test("return evidence path must match the request owner and request ID", () => {
+  const migration = read("supabase/migrations/20261130174000_validate_return_evidence_owner.sql");
+  assert.ok(migration.includes("new.evidence_path IS NOT NULL"), "Evidence path ownership guard is missing");
+  assert.ok(migration.includes("new.user_id::text || '/' || new.id::text"), "Evidence path must bind both the authenticated owner and request ID");
+  assert.ok(migration.includes("evidence[.](jpg|png|webp)$"), "Evidence path must restrict accepted filenames and extensions");
+  assert.ok(migration.includes("مسیر مدرک مرجوعی با حساب و شناسه درخواست مطابقت ندارد"), "Invalid evidence paths must be rejected with a clear error");
+  assert.ok(migration.indexOf("new.user_id <> (SELECT auth.uid())") < migration.indexOf("new.evidence_path IS NOT NULL"), "Owner validation must run before evidence path validation");
+});
