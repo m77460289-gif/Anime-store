@@ -181,4 +181,6 @@ test("auth state changes are synchronized and stale profile lookups are ignored"
   assert.ok(store.includes("expectedVersion!==authEventVersion"), "Older profile lookups must not overwrite newer auth state");
   assert.ok(store.includes("setAuthenticatedUser(data.session.user,initialAuthVersion)"), "Initial session lookup must not overwrite newer auth events");
   assert.ok(store.includes("initialAuthVersion===authEventVersion"), "Initial session failures must not clear a newer authenticated session");
+  assert.ok(store.includes("await setAuthenticatedUser(data.user,version)"), "Interactive sign-in must guard profile lookup against newer auth events");
+  assert.ok(store.includes("if(version!==authEventVersion)return"), "Interactive sign-in must ignore stale profile lookup results");
 });
