@@ -1016,8 +1016,11 @@ shell.addEventListener("input", event => {
       const name=prompt("نام روش ارسال:",data.name);if(name===null)return;const price=prompt("هزینه ارسال به تومان:",String(data.price));if(price===null)return;
       const description=prompt("توضیحات برای مشتری:",data.description||"");if(description===null)return;
       const tracking_url_template=prompt("الگوی لینک رهگیری (متغیر {code} جایگزین کد می‌شود):",data.tracking_url_template||"");if(tracking_url_template===null)return;
+      const normalizedTemplate=tracking_url_template.trim();
+      if(normalizedTemplate.length>1000)throw new Error("الگوی لینک رهگیری نباید بیشتر از ۱۰۰۰ نویسه باشد.");
+      if(normalizedTemplate){try{const parsedTemplate=new URL(normalizedTemplate.replace("{code}","TEST"));if(!["http:","https:"].includes(parsedTemplate.protocol))throw new Error();}catch(_error){throw new Error("الگوی لینک باید URL معتبر HTTP یا HTTPS باشد.");}}
       const numeric=Number(price);if(name.trim().length<2||!Number.isFinite(numeric)||numeric<0)throw new Error("نام یا هزینه معتبر نیست.");
-      const {error:updateError}=await window.nigaSupabase.from("shipping_methods").update({name:name.trim(),price:numeric,description:description.trim()||null,tracking_url_template:tracking_url_template.trim()||null}).eq("id",methodId);if(updateError)throw updateError;await render();
+      const {error:updateError}=await window.nigaSupabase.from("shipping_methods").update({name:name.trim(),price:numeric,description:description.trim()||null,tracking_url_template:normalizedTemplate||null}).eq("id",methodId);if(updateError)throw updateError;await render();
     }catch(error){alert("ویرایش روش ارسال ناموفق بود: "+(error.message||"خطای سرور"));}})();return;}
     const shippingToggle=event.target.closest("[data-shipping-toggle]");
     if(shippingToggle&&isAdmin()){const {error}=await window.nigaSupabase.from("shipping_methods").update({is_active:shippingToggle.dataset.active!=="true"}).eq("id",shippingToggle.dataset.shippingToggle);if(error)alert(error.message);await render();return;}
