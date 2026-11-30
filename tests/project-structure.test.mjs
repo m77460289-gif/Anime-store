@@ -108,6 +108,16 @@ test("inventory RPC preserves NULL as unlimited stock", () => {
   assert.ok(migration.indexOf("IF v_before IS NULL THEN") < migration.indexOf("IF p_movement_type = 'inbound' THEN"), "Unlimited stock must be rejected before inventory arithmetic");
 });
 
+test("order fulfillment status never changes payment status automatically", () => {
+  const migration = read("supabase/migrations/20261130141220_remove_automatic_order_payment_transitions.sql");
+  const store = read("assets/js/store.js");
+  assert.ok(migration.includes("DROP TRIGGER IF EXISTS orders_apply_status_accounting"));
+  assert.ok(migration.includes("DROP FUNCTION IF EXISTS public.apply_order_status_accounting"));
+  assert.ok(store.includes('data-order-payment='));
+  assert.ok(store.includes('from("orders").update({payment_status:next})'), "Admin must explicitly update payment status");
+  assert.ok(store.includes('from("orders").update({status:statusMap[next]})'), "Order fulfillment status remains independently editable");
+});
+
 test("checkout submits identifiers and quantities, not client-controlled prices", () => {
   const store = read("assets/js/store.js");
   const checkoutStart = store.indexOf('client.rpc("place_order"');
