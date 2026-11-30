@@ -28,7 +28,7 @@
 ## مرحلهٔ ۲ — بازتولیدپذیری دیتابیس
 
 - [ ] استخراج Schema واقعی Supabase
-- [ ] رفع اختلاف Migration drift: ۱۵ Migration در دیتابیس در برابر ۵ فایل در Git
+- [ ] رفع اختلاف Migration drift: ۱۶ Migration در دیتابیس در برابر ۶ فایل در Git
 - [ ] ساخت Migration پایه و مرتب‌سازی تاریخچهٔ تغییرات
 - [ ] نسخه‌بندی توابع RPC، Triggerها و Policyها
 - [ ] مستندسازی و آزمون سیاست‌های Storage
