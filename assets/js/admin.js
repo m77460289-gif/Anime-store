@@ -12,6 +12,7 @@
   };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  const safeImageUrl = value => { const raw = String(value ?? "").trim(); if (!raw) return ""; try { const parsed = new URL(raw, location.href); if (!["http:", "https:"].includes(parsed.protocol)) return ""; return /^[a-z][a-z\d+.-]*:/i.test(raw) || raw.startsWith("//") ? parsed.href : raw; } catch { return ""; } };
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
   const money = value => new Intl.NumberFormat("fa-IR").format(Number(value) || 0) + " تومان";
@@ -367,7 +368,7 @@
           <thead><tr><th>محصول</th><th>دسته‌بندی</th><th>قیمت</th><th>موجودی پایه</th><th>تنوع‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead>
           <tbody>${rows.map(product => `
             <tr>
-              <td><div class="admin-product-cell"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(product.imageUrl || "assets/images/gojo-poster.webp")}" alt="" onerror="this.onerror=null;this.src='assets/images/product-poster-01.svg'"><b>${esc(product.name)}</b></div></td>
+              <td><div class="admin-product-cell"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(safeImageUrl(product.imageUrl) || "assets/images/gojo-poster.webp")}" alt="" onerror="this.onerror=null;this.src='assets/images/product-poster-01.svg'"><b>${esc(product.name)}</b></div></td>
               <td>${esc(product.category || "سایر")}</td>
               <td>${Number(product.priceToman) > 0 ? (Number(product.compareAtPrice)>Number(product.priceToman)?`<span class="admin-price-old">${money(product.compareAtPrice)}</span><strong class="admin-price-sale">${money(product.priceToman)}</strong>`:money(product.priceToman)) : "قیمت ثبت نشده"}</td>
               <td>${product.stock == null ? "نامحدود" : number(product.stock)}</td>
