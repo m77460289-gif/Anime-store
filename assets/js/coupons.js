@@ -115,7 +115,7 @@ function validateExpiryInput(input,showIncomplete){
  input.setAttribute("aria-invalid",message?"true":"false");
  input.classList.toggle("is-invalid",Boolean(message));
  if(hint){
-  hint.textContent=message||"مثلاً ۱۴۰۵/۰۹/۰۷؛ خالی بگذاری یعنی بدون انقضا";
+  hint.textContent=message;hint.hidden=!message;
   hint.classList.toggle("is-error",Boolean(message));
  }
  return !message;

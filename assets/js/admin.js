@@ -92,7 +92,7 @@
       <section class="admin-view active" data-admin-view="overview">
         <div class="admin-card admin-overview-card">
           <h3>خلاصه فروشگاه</h3>
-          <p id="adminOverviewText" class="muted">اطلاعات فروشگاه در این بخش نمایش داده می‌شود.</p>
+          <p id="adminOverviewText" class="muted" aria-live="polite"></p>
           <h4>آخرین سفارش‌ها</h4>
           <div id="adminRecentOrders"></div>
         </div>
@@ -116,7 +116,7 @@
         <div id="adminOrderHost"></div>
       </section>
       <section class="admin-view" data-admin-view="returns">
-        <div class="admin-card admin-list-card"><h3>درخواست‌های مرجوعی و تعویض</h3><p class="muted">درخواست‌ها را بررسی کن، وضعیت را تغییر بده و پاسخ مدیر را برای مشتری ثبت کن. تأیید یا دریافت درخواست، موجودی را خودکار زیاد نمی‌کند؛ پس از بررسی فیزیکی کالا، ورود آن را از بخش مدیریت انبار ثبت کن.</p><div id="adminReturnRequests"></div></div>
+        <div class="admin-card admin-list-card"><h3>درخواست‌های مرجوعی و تعویض</h3><div id="adminReturnRequests"></div></div>
       </section>
       <section class="admin-view" data-admin-view="shipping">
         <div class="admin-card admin-shipping-manager"><h3>افزودن روش ارسال</h3>
@@ -138,7 +138,7 @@
       <section class="admin-view" data-admin-view="inventory">
         <div class="admin-card inventory-summary-card"><h3>وضعیت موجودی انبار</h3><div id="inventorySummary" class="inventory-summary"></div></div>
         <div class="admin-card inventory-movement-card"><h3>ثبت گردش کالا</h3>
-          <p class="muted">ورود، خروج یا اصلاح موجودی را ثبت کن. هر عملیات در تاریخچه انبار ذخیره می‌شود.</p>
+          
           <form id="inventoryMovementForm" class="inventory-movement-form">
             <label class="inventory-item-field">کالا یا تنوع
               <div class="inventory-picker">
@@ -147,19 +147,19 @@
                   <input id="inventoryItemSearch" type="search" inputmode="search" autocomplete="off" placeholder="نام کالا، SKU، رنگ، سایز یا مدل..." aria-label="جست‌وجوی کالا در فهرست انبار" aria-controls="inventoryItemSelect">
                   <small id="inventoryItemSearchCount" aria-live="polite">در حال بارگذاری…</small>
                 </div>
-                <select id="inventoryItemSelect" name="item" required aria-describedby="inventoryPickerHelp"><option value="">در حال بارگذاری فهرست...</option></select>
-                <small id="inventoryPickerHelp" class="inventory-picker-help">برای نمونه «گوجو»، «A3»، «آبی» یا کد SKU را جست‌وجو کن.</small>
-                <div id="inventorySelectedItem" class="inventory-selected-item" aria-live="polite">بعد از انتخاب کالا، موجودی و مشخصات آن نمایش داده می‌شود.</div>
+                <select id="inventoryItemSelect" name="item" required><option value="">در حال بارگذاری فهرست...</option></select>
+                
+                <div id="inventorySelectedItem" class="inventory-selected-item" aria-live="polite"></div>
               </div>
             </label>
             <label>نوع عملیات<select name="movementType" id="inventoryMovementType" required><option value="inbound">ورود به انبار</option><option value="outbound">خروج از انبار</option><option value="adjustment">اصلاح / شمارش موجودی</option></select></label>
-            <label><span id="inventoryQuantityLabel">تعداد ورودی</span><input name="quantity" type="number" min="0" max="1000000" step="1" required value="1"><small id="inventoryQuantityHint">تعداد کالای واردشده را وارد کن.</small></label>
+            <label><span id="inventoryQuantityLabel">تعداد ورودی</span><input name="quantity" type="number" min="0" max="1000000" step="1" required value="1"></label>
             <label>دلیل عملیات<select name="reason" required><option value="خرید از تأمین‌کننده">خرید از تأمین‌کننده</option><option value="برگشت کالا به انبار">برگشت کالا به انبار</option><option value="کالای آسیب‌دیده">کالای آسیب‌دیده</option><option value="اصلاح شمارش انبار">اصلاح شمارش انبار</option><option value="مصرف داخلی">مصرف داخلی</option><option value="سایر موارد">سایر موارد</option></select></label>
             <label class="inventory-note-field">توضیحات<input name="note" maxlength="1000" placeholder="شماره فاکتور خرید یا توضیح تکمیلی"></label>
             <button class="button button-primary" type="submit">ثبت گردش انبار</button><p id="inventoryMovementFeedback" class="form-feedback" aria-live="polite"></p>
           </form>
         </div>
-        <div class="admin-card inventory-alert-card"><h3>هشدار کمبود موجودی</h3><p class="muted">مواردی که موجودی آن‌ها به حد هشدار یا پایین‌تر رسیده است.</p><div id="inventoryLowStock"></div></div>
+        <div class="admin-card inventory-alert-card"><h3>هشدار کمبود موجودی</h3><div id="inventoryLowStock"></div></div>
         <div class="admin-card admin-list-card"><h3>موجودی محصولات و تنوع‌ها</h3>
           <div class="inventory-list-tools">
             <label for="inventoryStockSearch">جست‌وجو در فهرست موجودی</label>
@@ -191,11 +191,11 @@
         </div>
       </section>
       <section class="admin-view" data-admin-view="coupons">
-        <div class="admin-card admin-coupon-card"><h3>ساخت کد تخفیف</h3><form id="couponAdminForm" class="admin-coupon-form"><label>کد تخفیف<input name="code" required maxlength="40" placeholder="NIGA20"></label><label>نوع تخفیف<select name="type"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></label><label>مقدار تخفیف<input name="value" type="number" min="1" required></label><label>حداقل مبلغ خرید (تومان)<input name="minOrder" type="number" min="0" value="0"></label><label>سقف تعداد استفاده (۰ = نامحدود)<input name="usageLimit" type="number" min="0" value="0"></label><label>تاریخ انقضا (شمسی)<input name="expiresAt" class="jalali-date-input" type="text" inputmode="numeric" autocomplete="off" maxlength="10" dir="ltr" placeholder="۱۴۰۵/۰۹/۰۷" aria-describedby="couponExpiryHint"></label><small id="couponExpiryHint" class="coupon-expiry-hint">مثلاً ۱۴۰۵/۰۹/۰۷؛ خالی بگذاری یعنی بدون انقضا</small><button class="button button-primary">ذخیره کد</button><p id="couponAdminFeedback" class="form-feedback"></p></form></div><div class="admin-card admin-list-card"><h3>کدهای ثبت‌شده</h3><div id="adminCouponList"></div></div>
+        <div class="admin-card admin-coupon-card"><h3>ساخت کد تخفیف</h3><form id="couponAdminForm" class="admin-coupon-form"><label>کد تخفیف<input name="code" required maxlength="40" placeholder="NIGA20"></label><label>نوع تخفیف<select name="type"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت (تومان)</option></select></label><label>مقدار تخفیف<input name="value" type="number" min="1" required></label><label>حداقل مبلغ خرید (تومان)<input name="minOrder" type="number" min="0" value="0"></label><label>سقف تعداد استفاده (۰ = نامحدود)<input name="usageLimit" type="number" min="0" value="0"></label><label>تاریخ انقضا (شمسی)<input name="expiresAt" class="jalali-date-input" type="text" inputmode="numeric" autocomplete="off" maxlength="10" dir="ltr" placeholder="۱۴۰۵/۰۹/۰۷" aria-describedby="couponExpiryHint"></label><small id="couponExpiryHint" class="coupon-expiry-hint" hidden></small><button class="button button-primary">ذخیره کد</button><p id="couponAdminFeedback" class="form-feedback"></p></form></div><div class="admin-card admin-list-card"><h3>کدهای ثبت‌شده</h3><div id="adminCouponList"></div></div>
       </section>
       <section class="admin-view" data-admin-view="loyalty">
         <div class="admin-card loyalty-admin-card"><h3>تنظیمات باشگاه مشتریان</h3>
-          <p class="muted">امتیاز فقط برای سفارش‌های پرداخت‌شده و تحویل‌شده ثبت می‌شود. تغییر تنظیمات برای خریدهای واجد شرایط بعدی اعمال خواهد شد.</p>
+          
           <form id="loyaltySettingsForm" class="loyalty-admin-form">
             <label class="loyalty-enabled-field"><input type="checkbox" name="enabled"> فعال‌بودن باشگاه مشتریان</label>
             <label>به ازای هر چند تومان خرید، یک امتیاز؟<input name="earnTomanPerPoint" type="number" min="1" max="100000000" required></label>
@@ -207,9 +207,9 @@
             <button class="button button-primary" type="submit">ذخیره تنظیمات باشگاه</button><p id="loyaltySettingsFeedback" class="form-feedback" aria-live="polite"></p>
           </form>
         </div>
-        <div class="admin-card loyalty-segment-card"><h3>بخش‌بندی مشتریان</h3><p class="muted">سطح مشتری بر اساس مجموع سفارش‌های پرداخت‌شده و تحویل‌شده محاسبه می‌شود.</p><div id="loyaltySegments" class="loyalty-segments"></div></div>
+        <div class="admin-card loyalty-segment-card"><h3>بخش‌بندی مشتریان</h3><div id="loyaltySegments" class="loyalty-segments"></div></div>
         <div class="admin-card loyalty-admin-card"><h3>ساخت کمپین بازاریابی</h3>
-          <p class="muted">برای همه مشتریان یا یک سطح مشخص کد تخفیف بساز. سطح هدف هنگام اعتبارسنجی کد در دیتابیس بررسی می‌شود.</p>
+          
           <form id="marketingCampaignForm" class="loyalty-admin-form">
             <label>نام کمپین<input name="name" required minlength="2" maxlength="100" placeholder="مثلاً تخفیف ویژه مشتریان طلایی"></label>
             <label>کد تخفیف<input name="code" required maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" dir="ltr" placeholder="GOLD20"></label>
@@ -227,7 +227,7 @@
       <section class="admin-view" data-admin-view="reviews"><div class="admin-card admin-list-card"><h3>نظرات ثبت‌شده</h3><div id="adminReviews"></div></div></section>
       <section class="admin-view" data-admin-view="reports">
         <div class="admin-card admin-report-card">
-          <div class="admin-report-heading"><div><h3>گزارش عملکرد فروشگاه</h3><p class="muted">آمار بر اساس سفارش‌های ثبت‌شده در پایگاه داده</p></div><label>بازه گزارش <select id="adminReportRange"><option value="7">۷ روز اخیر</option><option value="30" selected>۳۰ روز اخیر</option><option value="all">تمام مدت</option></select></label></div>
+          <div class="admin-report-heading"><div><h3>گزارش عملکرد فروشگاه</h3></div><label>بازه گزارش <select id="adminReportRange"><option value="7">۷ روز اخیر</option><option value="30" selected>۳۰ روز اخیر</option><option value="all">تمام مدت</option></select></label></div>
           <div id="adminReportStats" class="admin-report-stats"></div>
           <div class="admin-report-columns"><section><h4>فروش در بازه انتخابی</h4><div id="adminRevenueChart"></div></section><section><h4>محصولات پرفروش</h4><div id="adminTopProducts"></div></section></div>
           <section class="admin-report-status"><h4>وضعیت سفارش‌ها</h4><div id="adminStatusBreakdown"></div></section>
@@ -520,7 +520,7 @@ function renderReports(products, orders, users) {
       : '<p class="muted">در این بازه پرداختی ثبت نشده است.</p>';
     $("#adminTopProducts").innerHTML = top.length
       ? '<ol class="admin-top-list">'+top.map(([name,qty])=>'<li><span>'+esc(name)+'</span><b>'+number(qty)+' عدد</b></li>').join("")+'</ol>'
-      : '<p class="muted">پس از ثبت سفارش پرداخت‌شده، رتبه‌بندی محصولات نمایش داده می‌شود.</p>';
+      : '<p class="muted">داده‌ای برای نمایش وجود ندارد.</p>';
     const statuses = ["PENDING", "PROCESSING", "SHIPPED", "COMPLETED", "CANCELLED"];
     const orderRows = statuses.map(status => {
       const count = inRange.filter(order => order.status === status).length;
@@ -636,13 +636,12 @@ function syncProductCategorySelect(categories) {
     if(counter)counter.textContent=number(matches.length)+" از "+number(inventoryItems.length)+" مورد";
     const preview=$("#inventorySelectedItem");
     if(preview){
-      if(!selected)preview.textContent="بعد از انتخاب کالا، موجودی و مشخصات آن نمایش داده می‌شود.";
+      if(!selected)preview.textContent="";
       else{
         const details=selected.itemType==="variant"?formatInventoryOptions(selected.options):"محصول اصلی";
         preview.innerHTML='<strong>'+esc(selected.name)+'</strong>'
           +'<span>'+esc(details)+(selected.sku?' · SKU: '+esc(selected.sku):"")+'</span>'
-          +'<small>موجودی فعلی: '+esc(stockText(selected))+' · حد هشدار: '+number(selected.threshold)+' · '+(selected.active?"فعال":"غیرفعال")+'</small>'
-          +(selected.stock===null?'<small class="inventory-unlimited-note">این کالا نامحدود است. برای تعیین موجودی واقعی، عملیات «اصلاح / شمارش موجودی» را انتخاب کن؛ اولین گردش، موجودی نامحدود را به موجودی عددی تبدیل می‌کند.</small>':"");
+          +'<small>موجودی فعلی: '+esc(stockText(selected))+' · حد هشدار: '+number(selected.threshold)+' · '+(selected.active?"فعال":"غیرفعال")+'</small>';
       }
     }
   }
@@ -1065,10 +1064,10 @@ shell.addEventListener("input", event => {
 
   shell.addEventListener("change",event=>{
     if(event.target.id==="inventoryMovementType"){
-      const type=event.target.value,label=$("#inventoryQuantityLabel"),hint=$("#inventoryQuantityHint"),input=$("#inventoryMovementForm")?.elements.quantity;
-      if(type==="adjustment"){if(label)label.textContent="موجودی واقعی پس از شمارش";if(hint)hint.textContent="تعداد نهایی موجود در انبار را وارد کن، نه اختلاف آن را.";if(input)input.min="0";}
-      else if(type==="outbound"){if(label)label.textContent="تعداد خروجی";if(hint)hint.textContent="تعداد کالایی را که از انبار خارج می‌شود وارد کن.";if(input)input.min="1";}
-      else{if(label)label.textContent="تعداد ورودی";if(hint)hint.textContent="تعداد کالای واردشده به انبار را وارد کن.";if(input)input.min="1";}
+      const type=event.target.value,label=$("#inventoryQuantityLabel"),input=$("#inventoryMovementForm")?.elements.quantity;
+      if(type==="adjustment"){if(label)label.textContent="موجودی واقعی پس از شمارش";if(input)input.min="0";}
+      else if(type==="outbound"){if(label)label.textContent="تعداد خروجی";if(input)input.min="1";}
+      else{if(label)label.textContent="تعداد ورودی";if(input)input.min="1";}
     }
     if(event.target.id==="inventoryItemSelect")renderInventoryPicker();
     if(event.target.id==="adminReportRange")render();
