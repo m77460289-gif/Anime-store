@@ -716,7 +716,7 @@ function syncProductCategorySelect(categories) {
     target.innerHTML = recent.length ? recent.map(order => `
       <div class="admin-recent-order">
         <div><b>سفارش #${number(order.id)}</b><small>${esc(order.customerName || "بدون نام")} · ${money(order.totalToman)}</small></div>
-        <span class="admin-status ${esc((order.status || "PENDING").toLowerCase())}">${statusText(order.status)}</span>
+        <span class="admin-status ${esc((order.status || "PENDING").toLowerCase())}">${esc(statusText(order.status))}</span>
       </div>`).join("") : '<p class="muted">هنوز سفارشی ثبت نشده است.</p>';
   }
 
