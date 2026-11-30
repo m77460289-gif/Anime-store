@@ -86,15 +86,17 @@ async function saveCustomerProfile(event){
  event.preventDefault();
  const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),feedback=$("#profileFeedback");
  if(!current||current.role==="ADMIN"){feedback.textContent="برای ویرایش اطلاعات، با حساب مشتری وارد شو.";feedback.className="form-feedback is-error";return}
+ const userId=current.id; // CHANGED
  const values=new FormData(form),name=String(values.get("fullName")||"").trim(),phone=String(values.get("phone")||"").trim();
  if(name.length<2||name.length>100){feedback.textContent="نام باید بین ۲ تا ۱۰۰ نویسه باشد.";feedback.className="form-feedback is-error";return}
  if(phone&&!/^[0-9۰-۹+() -]{8,20}$/.test(phone)){feedback.textContent="شماره تماس معتبر نیست.";feedback.className="form-feedback is-error";return}
  const originalText="ذخیره اطلاعات";
  button.disabled=true;button.textContent="در حال ذخیره اطلاعات...";feedback.textContent="اطلاعات در حال ذخیره در حساب کاربری است.";feedback.className="form-feedback is-loading";
  try{
-  const {data,error}=await window.nigaSupabase.from("profiles").update({full_name:name,phone}).eq("id",current.id).select("id,full_name,phone").single();
+  const {data,error}=await window.nigaSupabase.from("profiles").update({full_name:name,phone}).eq("id",userId).select("id,full_name,phone").single(); // CHANGED
   if(error)throw error;
-  if(!data||data.id!==current.id)throw new Error("تأیید ذخیره اطلاعات از پایگاه داده دریافت نشد.");
+  if(current?.id!==userId)return; // CHANGED
+  if(!data||data.id!==userId)throw new Error("تأیید ذخیره اطلاعات از پایگاه داده دریافت نشد."); // CHANGED
   current.name=data.full_name||name;current.phone=data.phone||"";persist();syncAccount();
   feedback.textContent="اطلاعات با موفقیت ذخیره شد. نام و شماره تماس جدید در حساب شما ثبت شدند.";feedback.className="form-feedback is-success";
   button.textContent="ذخیره شد";
@@ -452,10 +454,12 @@ $("#searchInput").addEventListener("input",renderProducts);$("#sortProducts").ad
 async function loadOrdersFromSupabase(){
  const client=window.nigaSupabase;
  if(!client||!current)return;
+ const userId=current.id,userEmail=current.email; // CHANGED
  const {data,error}=await client.from("orders").select("id,order_number,user_id,status,payment_status,coupon_id,customer_name,customer_phone,shipping_address,shipping_method_name,shipping_carrier,tracking_number,tracking_url,subtotal,discount_amount,shipping_cost,total,refunded_amount,notes,created_at,order_items(id,product_id,product_name,product_image,unit_price,quantity,line_total,variant_id,variant_options,variant_sku),order_status_history(id,status,note,created_at),return_requests(id,order_item_id,request_type,quantity,reason,details,status,admin_note,evidence_path,refund_amount,refunded_at,created_at)").order("created_at",{ascending:false});
  if(error)throw error;
+ if(current?.id!==userId)return; // CHANGED
  orders=(data||[]).map(row=>({
-  id:Number(row.order_number),uuid:row.id,userEmail:row.user_id===current.id?current.email:row.user_id,
+  id:Number(row.order_number),uuid:row.id,userEmail:row.user_id===userId?userEmail:row.user_id, // CHANGED
   paymentStatus:row.payment_status||"unpaid",couponId:row.coupon_id||null,
   customerName:row.customer_name,phone:row.customer_phone,
   address:row.shipping_address?.address||"",note:row.notes||"",
