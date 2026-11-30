@@ -163,3 +163,11 @@ test("dynamic product identifiers are escaped in generated HTML attributes", () 
     assert.ok(store.includes(attribute), "Product identifier attribute is not escaped: " + attribute);
   }
 });
+test("auth state changes are synchronized and stale profile lookups are ignored", () => {
+  const store = read("assets/js/store.js");
+  assert.ok(store.includes("client.auth.onAuthStateChange("), "Cross-tab auth changes must update the active UI");
+  assert.ok(store.includes('if(event==="SIGNED_OUT")'), "Sign-out events must clear the active user");
+  assert.ok(store.includes('["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"]'), "Sign-in and token refresh events must refresh the profile");
+  assert.ok(store.includes("queueMicrotask(async()=>"), "Supabase auth callbacks must not await database queries inline");
+  assert.ok(store.includes("expectedVersion!==authEventVersion"), "Older profile lookups must not overwrite newer auth state");
+});
