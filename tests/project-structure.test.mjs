@@ -198,3 +198,16 @@ test("return evidence uploads and admin review stay within their expected bounda
   assert.ok(admin.includes('createSignedUrl(item.evidence_path,300)'), "Admin evidence links must be short-lived signed URLs");
   assert.ok(admin.includes('from("return_requests").update({status,admin_note:note||null})'), "Admin UI must update only workflow status and note");
 });
+
+test("return refund trigger rejects unpaid orders before financial accounting", () => {
+  const migration = read("supabase/migrations/20261130173000_reject_refunds_for_unpaid_orders.sql");
+  assert.ok(migration.includes("SECURITY DEFINER"), "Refund trigger must retain its required execution mode");
+  assert.ok(migration.includes("SET search_path = ''"), "Refund trigger must keep an empty search_path");
+  const orderLock = migration.indexOf("FOR UPDATE;");
+  const paymentGuard = migration.indexOf("v_order.payment_status NOT IN ('paid', 'partially_refunded')");
+  const refundCalculation = migration.indexOf("v_gross :=");
+  assert.ok(orderLock >= 0 && paymentGuard > orderLock, "Payment status must be checked after locking the order");
+  assert.ok(refundCalculation > paymentGuard, "Payment status must be checked before refund calculation");
+  assert.ok(migration.includes("payment_status IS NULL"), "Null payment status must also be rejected");
+  assert.ok(migration.includes("برای سفارش پرداخت‌نشده امکان ثبت بازپرداخت وجود ندارد"), "Rejected unpaid refunds must return a clear database error");
+});
