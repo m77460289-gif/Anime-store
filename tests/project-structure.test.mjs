@@ -142,3 +142,11 @@ test("checkout submits identifiers and quantities, not client-controlled prices"
   assert.ok(!/unit_price|unitPrice|p_subtotal|p_total|p_discount/.test(checkoutPayload), "Client-calculated prices or totals must never be authoritative");
   assert.ok(store.includes("p_coupon_code:applied?.code||null"), "Only the coupon code should be submitted; the server recalculates the discount");
 });
+
+test("admin recent order status is escaped before HTML rendering", () => {
+  const admin = read("assets/js/admin.js");
+  assert.ok(
+    admin.includes('${esc(statusText(order.status))}'),
+    "Order status fallback must be HTML-escaped before rendering"
+  );
+});
