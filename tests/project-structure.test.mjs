@@ -186,3 +186,15 @@ test("auth state changes are synchronized and stale profile lookups are ignored"
   assert.ok(store.includes("if(current?.id!==userId)return"), "Account-scoped reads and writes must ignore responses after an account switch");
   assert.ok(store.includes('.eq("id",userId).select("id,full_name,phone").single()'), "Profile updates must target the captured account ID");
 });
+
+test("return evidence uploads and admin review stay within their expected boundaries", () => {
+  const store = read("assets/js/store.js");
+  const admin = read("assets/js/admin.js");
+  assert.ok(store.includes('current.id+"/"+requestId+"/evidence."+extension'), "Evidence files must be placed under the authenticated user UUID folder");
+  assert.ok(store.includes('["image/jpeg","image/png","image/webp"].includes(file.type)'), "Customer evidence must be limited to supported image MIME types");
+  assert.ok(store.includes("file.size>5*1024*1024"), "Customer evidence must enforce the 5 MB client-side limit");
+  assert.ok(store.includes('from("niga-return-evidence").upload(path,file'), "Evidence must use the private evidence bucket");
+  assert.ok(store.includes('from("return_requests").insert({id:requestId'), "Return requests must be inserted with the generated request ID");
+  assert.ok(admin.includes('createSignedUrl(item.evidence_path,300)'), "Admin evidence links must be short-lived signed URLs");
+  assert.ok(admin.includes('from("return_requests").update({status,admin_note:note||null})'), "Admin UI must update only workflow status and note");
+});
