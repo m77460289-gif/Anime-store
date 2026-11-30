@@ -170,4 +170,6 @@ test("auth state changes are synchronized and stale profile lookups are ignored"
   assert.ok(store.includes('["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED"]'), "Sign-in and token refresh events must refresh the profile");
   assert.ok(store.includes("queueMicrotask(async()=>"), "Supabase auth callbacks must not await database queries inline");
   assert.ok(store.includes("expectedVersion!==authEventVersion"), "Older profile lookups must not overwrite newer auth state");
+  assert.ok(store.includes("setAuthenticatedUser(data.session.user,initialAuthVersion)"), "Initial session lookup must not overwrite newer auth events");
+  assert.ok(store.includes("initialAuthVersion===authEventVersion"), "Initial session failures must not clear a newer authenticated session");
 });
